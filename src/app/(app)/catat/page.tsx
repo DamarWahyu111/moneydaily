@@ -13,6 +13,7 @@ export default function CatatPage() {
       <ScreenTitle
         title="Catat cepat"
         subtitle="Isi nominal dulu. Kategori bisa belakangan."
+        back
       />
       <div className="mb-4 grid grid-cols-2 rounded-full bg-cream-2 p-1">
         <button

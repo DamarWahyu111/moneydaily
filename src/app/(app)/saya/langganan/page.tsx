@@ -27,6 +27,7 @@ export default function LanggananPage() {
       <ScreenTitle
         title="Transaksi berulang"
         subtitle="Otomatis tercatat tiap bulan saat tanggalnya tiba"
+        back
       />
       <div className="space-y-2">
         {s.recurring.map((r) => (

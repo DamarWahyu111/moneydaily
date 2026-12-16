@@ -91,7 +91,7 @@ export default function LaporanPage() {
 
   return (
     <div>
-      <ScreenTitle title="Laporan" subtitle="Ringkasan, grafik, dan kategori" />
+      <ScreenTitle title="Laporan" subtitle="Ringkasan, grafik, dan kategori" back />
 
       <div className="mb-4 grid grid-cols-2 rounded-full bg-cream-2 p-1">
         <button

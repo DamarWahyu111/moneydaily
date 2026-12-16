@@ -70,9 +70,9 @@ export default function MasukPage() {
               <span className="text-sm text-muted">Kata sandi</span>
               <Link
                 href="/lupa-sandi"
-                className="text-xs font-medium text-teal"
+                className="text-xs font-medium text-muted"
               >
-                Lupa sandi?
+                Lupa sandi? (Coming soon)
               </Link>
             </div>
             <PasswordInput

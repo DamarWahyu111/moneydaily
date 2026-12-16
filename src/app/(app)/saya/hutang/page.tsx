@@ -20,6 +20,7 @@ export default function HutangPage() {
       <ScreenTitle
         title="Hutang & piutang"
         subtitle="Hutang = yang kamu harus bayar. Piutang = yang orang hutang ke kamu."
+        back
       />
       <div className="space-y-2">
         {s.debts.map((d) => {

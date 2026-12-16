@@ -15,7 +15,7 @@ export default function RekeningPage() {
 
   return (
     <div>
-      <ScreenTitle title="Rekening" subtitle="Saldo dihitung dari transaksi" />
+      <ScreenTitle title="Rekening" subtitle="Saldo dihitung dari transaksi" back />
       <div className="space-y-2">
         {s.accounts.map((a) => (
           <Card key={a.id} className="flex items-center justify-between">

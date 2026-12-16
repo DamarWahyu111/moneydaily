@@ -46,9 +46,13 @@ function passwordError(password: string) {
   return null;
 }
 
-async function sendOtpEmail(to: string, subject: string, code: string) {
+async function sendOtpEmail(
+  to: string,
+  subject: string,
+  code: string,
+): Promise<{ sent: boolean; reason?: string }> {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return false;
+  if (!apiKey) return { sent: false };
   const from = process.env.EMAIL_FROM || "Kas Harian <onboarding@resend.dev>";
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -64,9 +68,14 @@ async function sendOtpEmail(to: string, subject: string, code: string) {
         text: `Kode verifikasi Kas Harian kamu: ${code}\nBerlaku selama 15 menit.`,
       }),
     });
-    return res.ok;
-  } catch {
-    return false;
+    if (res.ok) return { sent: true };
+    const errBody = await res.text();
+    return { sent: false, reason: errBody.slice(0, 180) };
+  } catch (e) {
+    return {
+      sent: false,
+      reason: e instanceof Error ? e.message : "Gagal menghubungi Resend",
+    };
   }
 }
 
@@ -213,7 +222,10 @@ export async function changePasswordAction(input: {
 
 export async function requestPasswordResetAction(
   emailInput: string,
-): Promise<{ ok: true; sentViaEmail: boolean; devCode?: string } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; sentViaEmail: boolean; devCode?: string; emailError?: string }
+  | { ok: false; error: string }
+> {
   const email = emailInput.trim().toLowerCase();
   if (!GMAIL_RE.test(email)) {
     return { ok: false, error: "Masukkan alamat email @gmail.com." };
@@ -225,12 +237,14 @@ export async function requestPasswordResetAction(
   const code = String(randomInt(100000, 999999));
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
   await saveAuthCode(uid(), email, "reset", code, expiresAt);
-  const sentViaEmail = await sendOtpEmail(
+  const mail = await sendOtpEmail(
     email,
     "Kode Reset Kata Sandi Kas Harian",
     code,
   );
-  return sentViaEmail ? { ok: true, sentViaEmail: true } : { ok: true, sentViaEmail: false, devCode: code };
+  return mail.sent
+    ? { ok: true, sentViaEmail: true }
+    : { ok: true, sentViaEmail: false, devCode: code, emailError: mail.reason };
 }
 
 export async function resetPasswordAction(input: {
@@ -254,18 +268,21 @@ export async function resetPasswordAction(input: {
 }
 
 export async function requestEmailVerificationAction(): Promise<
-  { ok: true; sentViaEmail: boolean; devCode?: string } | { ok: false; error: string }
+  | { ok: true; sentViaEmail: boolean; devCode?: string; emailError?: string }
+  | { ok: false; error: string }
 > {
   const user = await requireUser();
   const code = String(randomInt(100000, 999999));
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
   await saveAuthCode(uid(), user.email, "verify", code, expiresAt);
-  const sentViaEmail = await sendOtpEmail(
+  const mail = await sendOtpEmail(
     user.email,
     "Kode Verifikasi Gmail Kas Harian",
     code,
   );
-  return sentViaEmail ? { ok: true, sentViaEmail: true } : { ok: true, sentViaEmail: false, devCode: code };
+  return mail.sent
+    ? { ok: true, sentViaEmail: true }
+    : { ok: true, sentViaEmail: false, devCode: code, emailError: mail.reason };
 }
 
 export async function confirmEmailVerificationAction(

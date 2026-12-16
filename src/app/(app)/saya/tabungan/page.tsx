@@ -33,7 +33,7 @@ export default function TabunganPage() {
 
   return (
     <div>
-      <ScreenTitle title="Target tabungan" subtitle="Progress bar yang jelas" />
+      <ScreenTitle title="Target tabungan" subtitle="Progress bar yang jelas" back />
       <div className="space-y-2">
         {s.goals.map((g) => {
           const pct = g.target ? Math.round((g.saved / g.target) * 100) : 0;

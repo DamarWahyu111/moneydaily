@@ -7,6 +7,7 @@ export default function ScanPage() {
       <ScreenTitle
         title="Scan struk"
         subtitle="Foto struk lalu cek otomatis"
+        back
       />
       <Card className="space-y-3 text-center py-8">
         <span className="inline-block rounded-full bg-amber/20 px-3 py-1 text-xs font-medium text-navy">

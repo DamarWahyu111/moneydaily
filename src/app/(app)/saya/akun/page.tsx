@@ -25,7 +25,7 @@ export default function AkunPage() {
 
   return (
     <div className="space-y-4">
-      <ScreenTitle title="Akun & Keamanan" subtitle={user?.email} />
+      <ScreenTitle title="Akun & Keamanan" subtitle={user?.email} back />
 
       <Card className="space-y-3">
         <p className="font-medium">Profil</p>
@@ -76,9 +76,11 @@ export default function AkunPage() {
                 const res = await requestEmailVerificationAction();
                 if (!res.ok) return;
                 setVerifyHint(
-                  res.devCode
-                    ? `Mode lokal tanpa SMTP: kode verifikasi ${res.devCode}`
-                    : "Kode verifikasi dikirim ke Gmail kamu.",
+                  res.emailError
+                    ? `Email Resend ditolak (${res.emailError}). Kode sementara: ${res.devCode}`
+                    : res.devCode
+                      ? `Mode lokal tanpa SMTP: kode verifikasi ${res.devCode}`
+                      : "Kode verifikasi dikirim ke Gmail kamu.",
                 );
               }}
             >

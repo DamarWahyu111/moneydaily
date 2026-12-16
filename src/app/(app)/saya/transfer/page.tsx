@@ -23,6 +23,7 @@ export default function TransferPage() {
       <ScreenTitle
         title="Transfer"
         subtitle="Pindah uang, tidak dihitung pemasukan/pengeluaran"
+        back
       />
       <div className="space-y-3">
         <AmountInput value={amount} onChange={setAmount} />

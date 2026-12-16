@@ -14,7 +14,7 @@ export default function KategoriPage() {
 
   return (
     <div>
-      <ScreenTitle title="Kategori" />
+      <ScreenTitle title="Kategori" back />
       {(["out", "in"] as const).map((k) => (
         <section key={k} className="mb-4">
           <h2 className="mb-2 text-sm text-muted">

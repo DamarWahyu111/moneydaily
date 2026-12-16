@@ -1,4 +1,7 @@
+"use client";
+
 import { formatRp } from "@/lib/money";
+import { useRouter } from "next/navigation";
 
 export function Money({
   value,
@@ -35,8 +38,11 @@ export function Card({
   children: React.ReactNode;
   className?: string;
 }) {
+  const hasBg = /\bbg-/.test(className);
   return (
-    <div className={`rounded-2xl bg-white p-4 shadow-card ${className}`}>
+    <div
+      className={`rounded-2xl p-4 shadow-card ${hasBg ? "" : "bg-white"} ${className}`}
+    >
       {children}
     </div>
   );
@@ -121,14 +127,37 @@ export function Progress({ value }: { value: number }) {
 export function ScreenTitle({
   title,
   subtitle,
+  back = false,
 }: {
   title: string;
   subtitle?: string;
+  back?: boolean;
 }) {
+  const router = useRouter();
   return (
-    <header className="mb-4">
-      <h1 className="text-xl font-semibold text-navy">{title}</h1>
-      {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
+    <header className="mb-4 flex items-start gap-3">
+      {back ? (
+        <button
+          type="button"
+          onClick={() => router.back()}
+          aria-label="Kembali"
+          className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-white text-navy shadow-card transition-colors active:bg-cream-2"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path
+              d="M15 6l-6 6 6 6"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      ) : null}
+      <div className="min-w-0">
+        <h1 className="text-xl font-semibold text-navy">{title}</h1>
+        {subtitle ? <p className="mt-0.5 text-sm text-muted">{subtitle}</p> : null}
+      </div>
     </header>
   );
 }
