@@ -24,6 +24,17 @@ export function monthSummary(state: AppState, month = monthKey()) {
   return { income, expense, leftover: income - expense };
 }
 
+export function todaySummary(state: AppState, day = todayISO()) {
+  let income = 0;
+  let expense = 0;
+  for (const tx of state.transactions) {
+    if (tx.date !== day) continue;
+    if (tx.type === "in") income += tx.amount;
+    if (tx.type === "out") expense += tx.amount;
+  }
+  return { income, expense, leftover: income - expense };
+}
+
 export function totalBalance(state: AppState) {
   return state.accounts.reduce(
     (sum, acc) => sum + accountBalance(state, acc.id),

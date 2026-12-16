@@ -4,6 +4,13 @@ import type { AppState } from "@/lib/types";
 import * as XLSX from "xlsx";
 
 export function downloadExcel(state: AppState) {
+  let totalIn = 0;
+  let totalOut = 0;
+  for (const tx of state.transactions) {
+    if (tx.type === "in") totalIn += tx.amount;
+    if (tx.type === "out") totalOut += tx.amount;
+  }
+
   const rows = state.transactions.map((tx) => {
     const acc = state.accounts.find((a) => a.id === tx.accountId)?.name ?? "";
     const cat = state.categories.find((c) => c.id === tx.categoryId)?.name ?? "";
@@ -15,6 +22,9 @@ export function downloadExcel(state: AppState) {
           : tx.type === "transfer-in"
             ? "Transfer masuk"
             : "Transfer keluar";
+    const items = tx.receipt?.items
+      ?.map((i) => `${i.name} (${i.amount})`)
+      .join(", ") ?? "";
     return {
       Tanggal: tx.date,
       Jenis: jenis,
@@ -23,18 +33,22 @@ export function downloadExcel(state: AppState) {
       Rekening: acc,
       Catatan: tx.note,
       Toko: tx.receipt?.merchant ?? "",
-      "Dari struk": tx.receipt ? "Ya" : "",
+      Item: items,
+      "Dari struk": tx.receipt ? "Dari scan struk" : "",
     };
   });
 
   const summary = [
+    { Keterangan: "Total Pemasukan", Nominal: totalIn },
+    { Keterangan: "Total Pengeluaran", Nominal: totalOut },
+    { Keterangan: "Selisih (Masuk - Keluar)", Nominal: totalIn - totalOut },
     {
-      Rekening: "Semua",
-      Saldo: state.accounts.reduce((s, a) => s + accountBalance(state, a.id), 0),
+      Keterangan: "Total Saldo Semua Rekening",
+      Nominal: state.accounts.reduce((s, a) => s + accountBalance(state, a.id), 0),
     },
     ...state.accounts.map((a) => ({
-      Rekening: a.name,
-      Saldo: accountBalance(state, a.id),
+      Keterangan: `Saldo ${a.name}`,
+      Nominal: accountBalance(state, a.id),
     })),
   ];
 

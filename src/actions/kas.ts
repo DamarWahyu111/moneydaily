@@ -3,6 +3,7 @@
 import { requireUser } from "@/actions/auth";
 import { applyRecurring } from "@/lib/finance";
 import { nowISO, todayISO, uid } from "@/lib/ids";
+import { uploadReceiptImage } from "@/lib/storage";
 import { saveUserState } from "@/lib/store";
 import type {
   AccountType,
@@ -37,6 +38,14 @@ export async function addTransactionAction(input: {
   if (!input.amount || input.amount <= 0) {
     return { ok: false, error: "Nominal harus lebih dari 0." };
   }
+  const user = await requireUser();
+  let receipt = input.receipt;
+  if (receipt?.image) {
+    receipt = {
+      ...receipt,
+      image: await uploadReceiptImage(user.id, receipt.image),
+    };
+  }
   return mutate((state) => {
     state.transactions.unshift({
       id: uid(),
@@ -46,7 +55,7 @@ export async function addTransactionAction(input: {
       accountId: input.accountId,
       categoryId: input.categoryId,
       note: input.note?.trim() || "",
-      receipt: input.receipt,
+      receipt,
       createdAt: nowISO(),
     });
     return state;
@@ -62,6 +71,14 @@ export async function addSplitExpensesAction(input: {
 }): Promise<ActionResult> {
   const items = input.items.filter((i) => i.amount > 0 && i.name.trim());
   if (items.length === 0) return { ok: false, error: "Tidak ada item." };
+  const user = await requireUser();
+  let receipt = input.receipt;
+  if (receipt?.image) {
+    receipt = {
+      ...receipt,
+      image: await uploadReceiptImage(user.id, receipt.image),
+    };
+  }
   return mutate((state) => {
     for (const item of items.reverse()) {
       state.transactions.unshift({
@@ -72,7 +89,7 @@ export async function addSplitExpensesAction(input: {
         accountId: input.accountId,
         categoryId: input.categoryId,
         note: item.name.trim(),
-        receipt: input.receipt,
+        receipt,
         createdAt: nowISO(),
       });
     }

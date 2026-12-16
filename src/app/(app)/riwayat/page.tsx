@@ -20,6 +20,7 @@ export default function RiwayatPage() {
   const [kind, setKind] = useState("all");
   const [cat, setCat] = useState("all");
   const [acc, setAcc] = useState("all");
+  const [limit, setLimit] = useState(20);
   const [open, setOpen] = useState<Transaction | null>(null);
 
   const list = useMemo(() => {
@@ -96,32 +97,55 @@ export default function RiwayatPage() {
         {list.length === 0 ? (
           <EmptyState title="Tidak ada transaksi di filter ini." />
         ) : (
-          list.map((tx) => {
-            const out = tx.type === "out" || tx.type === "transfer-out";
-            const catName =
-              s.categories.find((c) => c.id === tx.categoryId)?.name ||
-              "Pindah rekening";
-            return (
-              <button
-                key={tx.id}
-                className="w-full text-left"
-                onClick={() => setOpen(tx)}
+          <>
+            {list.slice(0, limit).map((tx) => {
+              const out = tx.type === "out" || tx.type === "transfer-out";
+              const catName =
+                s.categories.find((c) => c.id === tx.categoryId)?.name ||
+                (tx.type.startsWith("transfer")
+                  ? "Pindah rekening"
+                  : "Tanpa kategori");
+              return (
+                <button
+                  key={tx.id}
+                  className="w-full text-left"
+                  onClick={() => setOpen(tx)}
+                >
+                  <Card className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {tx.receipt?.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={tx.receipt.image}
+                          alt=""
+                          className="h-10 w-10 shrink-0 rounded-lg object-cover bg-cream-2"
+                        />
+                      ) : null}
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">
+                          {tx.note || tx.receipt?.merchant || catName}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {tx.date} · {catName}
+                          {tx.receipt ? " · struk" : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <Money value={tx.amount} tone={out ? "out" : "in"} />
+                  </Card>
+                </button>
+              );
+            })}
+            {list.length > limit ? (
+              <Button
+                variant="soft"
+                className="w-full"
+                onClick={() => setLimit((n) => n + 20)}
               >
-                <Card className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">
-                      {tx.note || tx.receipt?.merchant || catName}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {tx.date} · {catName}
-                      {tx.receipt ? " · struk" : ""}
-                    </p>
-                  </div>
-                  <Money value={tx.amount} tone={out ? "out" : "in"} />
-                </Card>
-              </button>
-            );
-          })
+                Muat 20 lagi ({list.length - limit} tersisa)
+              </Button>
+            ) : null}
+          </>
         )}
       </div>
 
@@ -171,8 +195,27 @@ function TxEditor({
           <img
             src={tx.receipt.image}
             alt="Struk"
-            className="mb-3 max-h-40 w-full rounded-xl object-contain bg-white"
+            className="mb-3 max-h-44 w-full rounded-xl object-contain bg-white"
           />
+        ) : null}
+        {tx.receipt?.merchant || tx.receipt?.items?.length ? (
+          <div className="mb-3 rounded-xl bg-white p-3 text-xs">
+            {tx.receipt.merchant ? (
+              <p className="font-medium text-navy">Toko: {tx.receipt.merchant}</p>
+            ) : null}
+            {tx.receipt.items.length > 0 ? (
+              <ul className="mt-1 space-y-0.5 text-muted">
+                {tx.receipt.items.map((item, idx) => (
+                  <li key={idx} className="flex justify-between">
+                    <span>{item.name}</span>
+                    <span className="tabular-nums">
+                      Rp {item.amount.toLocaleString("id-ID")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ) : null}
         <div className="space-y-3">
           <Field label="Nominal">
@@ -213,11 +256,13 @@ function TxEditor({
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
               >
-                {s.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+                {s.categories
+                  .filter((c) => c.kind === tx.type)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
               </select>
             </Field>
           ) : null}

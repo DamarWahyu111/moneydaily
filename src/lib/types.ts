@@ -88,6 +88,7 @@ export type PublicUser = {
   id: string;
   email: string;
   name: string;
+  emailVerified: boolean;
   usingNeon: boolean;
 };
 
@@ -96,6 +97,7 @@ export type StoredUser = {
   email: string;
   name: string;
   passwordHash: string;
+  emailVerified?: boolean;
   state: AppState;
   createdAt: string;
 };

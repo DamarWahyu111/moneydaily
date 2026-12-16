@@ -1,0 +1,168 @@
+"use client";
+
+import {
+  changePasswordAction,
+  confirmEmailVerificationAction,
+  requestEmailVerificationAction,
+  updateProfileAction,
+} from "@/actions/auth";
+import { PasswordInput } from "@/components/password-input";
+import { Button, Card, Field, inputClass, ScreenTitle } from "@/components/ui";
+import { useFinance } from "@/lib/finance-context";
+import { useState } from "react";
+
+export default function AkunPage() {
+  const { user, apply } = useFinance();
+  const [name, setName] = useState(user?.name ?? "");
+  const [profileMsg, setProfileMsg] = useState("");
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifyHint, setVerifyHint] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwMsg, setPwMsg] = useState("");
+  const [pwErr, setPwErr] = useState("");
+
+  return (
+    <div className="space-y-4">
+      <ScreenTitle title="Akun & Keamanan" subtitle={user?.email} />
+
+      <Card className="space-y-3">
+        <p className="font-medium">Profil</p>
+        <Field label="Nama">
+          <input
+            className={inputClass}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Field>
+        {profileMsg ? <p className="text-xs text-income">{profileMsg}</p> : null}
+        <Button
+          className="w-full"
+          onClick={async () => {
+            setProfileMsg("");
+            const res = await updateProfileAction(name);
+            if (apply(res)) setProfileMsg("Nama diperbarui.");
+          }}
+        >
+          Simpan nama
+        </Button>
+      </Card>
+
+      <Card className="space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="font-medium">Verifikasi Gmail</p>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs ${
+              user?.emailVerified
+                ? "bg-income/10 text-income"
+                : "bg-amber/20 text-navy"
+            }`}
+          >
+            {user?.emailVerified ? "Terverifikasi" : "Belum verifikasi"}
+          </span>
+        </div>
+        {!user?.emailVerified ? (
+          <>
+            {verifyHint ? (
+              <p className="rounded-xl bg-cream-2 px-3 py-2 text-xs text-navy">
+                {verifyHint}
+              </p>
+            ) : null}
+            <Button
+              variant="soft"
+              className="w-full"
+              onClick={async () => {
+                const res = await requestEmailVerificationAction();
+                if (!res.ok) return;
+                setVerifyHint(
+                  res.devCode
+                    ? `Mode lokal tanpa SMTP: kode verifikasi ${res.devCode}`
+                    : "Kode verifikasi dikirim ke Gmail kamu.",
+                );
+              }}
+            >
+              Kirim kode verifikasi
+            </Button>
+            <div className="flex gap-2">
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                placeholder="Kode 6 digit"
+                value={verifyCode}
+                onChange={(e) => setVerifyCode(e.target.value)}
+              />
+              <Button
+                onClick={async () => {
+                  const res = await confirmEmailVerificationAction(verifyCode);
+                  if (apply(res)) {
+                    setVerifyCode("");
+                    setVerifyHint("");
+                  }
+                }}
+              >
+                Cek
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className="text-xs text-muted">Email Gmail kamu sudah terverifikasi.</p>
+        )}
+      </Card>
+
+      <Card className="space-y-3">
+        <p className="font-medium">Ganti kata sandi</p>
+        {pwErr ? <p className="text-xs text-expense">{pwErr}</p> : null}
+        {pwMsg ? <p className="text-xs text-income">{pwMsg}</p> : null}
+        <Field label="Kata sandi lama">
+          <PasswordInput
+            value={currentPassword}
+            onChange={setCurrentPassword}
+            autoComplete="current-password"
+            placeholder="Masukkan kata sandi lama"
+          />
+        </Field>
+        <Field label="Kata sandi baru">
+          <PasswordInput
+            value={newPassword}
+            onChange={setNewPassword}
+            autoComplete="new-password"
+            placeholder="Minimal 8 karakter"
+            minLength={8}
+          />
+        </Field>
+        <Field label="Ulangi kata sandi baru">
+          <PasswordInput
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            autoComplete="new-password"
+            placeholder="Ulangi kata sandi baru"
+            minLength={8}
+          />
+        </Field>
+        <Button
+          className="w-full"
+          onClick={async () => {
+            setPwErr("");
+            setPwMsg("");
+            const res = await changePasswordAction({
+              currentPassword,
+              newPassword,
+              confirmPassword,
+            });
+            if (!res.ok) {
+              setPwErr(res.error);
+              return;
+            }
+            setCurrentPassword("");
+            setNewPassword("");
+            setConfirmPassword("");
+            setPwMsg("Kata sandi berhasil diganti.");
+          }}
+        >
+          Ganti sandi
+        </Button>
+      </Card>
+    </div>
+  );
+}

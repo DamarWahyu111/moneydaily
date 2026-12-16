@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 export function TxForm({ type }: { type: "in" | "out" }) {
-  const { state, apply } = useFinance();
+  const { state, apply, notifySaved, queueOfflineTx } = useFinance();
   const router = useRouter();
   const [amount, setAmount] = useState(0);
   const [accountId, setAccountId] = useState(state!.accounts[0]?.id ?? "");
@@ -22,23 +22,83 @@ export function TxForm({ type }: { type: "in" | "out" }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const effectiveCategoryId = cats.some((c) => c.id === categoryId)
+    ? categoryId
+    : (cats[0]?.id ?? "");
+
   async function save() {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      queueOfflineTx({
+        type,
+        amount,
+        accountId,
+        categoryId: effectiveCategoryId,
+        date,
+        note,
+      });
+      router.push("/beranda");
+      return;
+    }
+
     setBusy(true);
-    const res = await addTransactionAction({
-      type,
-      amount,
-      accountId,
-      categoryId,
-      date,
-      note,
-    });
-    setBusy(false);
-    if (apply(res)) router.push("/beranda");
+    try {
+      const res = await addTransactionAction({
+        type,
+        amount,
+        accountId,
+        categoryId: effectiveCategoryId,
+        date,
+        note,
+      });
+      setBusy(false);
+      if (apply(res) && res.ok) {
+        const savedId = res.state.transactions[0]?.id;
+        if (savedId) {
+          notifySaved(
+            savedId,
+            type === "in" ? "Uang masuk dicatat" : "Uang keluar dicatat",
+          );
+        }
+        router.push("/beranda");
+      }
+    } catch {
+      setBusy(false);
+      queueOfflineTx({
+        type,
+        amount,
+        accountId,
+        categoryId: effectiveCategoryId,
+        date,
+        note,
+      });
+      router.push("/beranda");
+    }
   }
 
   return (
     <div className="space-y-4">
       <AmountInput value={amount} onChange={setAmount} autoFocus />
+      <div className="flex flex-wrap gap-2">
+        {[10000, 20000, 50000, 100000].map((v) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => setAmount((prev) => prev + v)}
+            className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-navy transition-colors active:bg-cream-2"
+          >
+            +{v / 1000}rb
+          </button>
+        ))}
+        {amount > 0 ? (
+          <button
+            type="button"
+            onClick={() => setAmount(0)}
+            className="rounded-full px-3 py-1.5 text-xs text-muted"
+          >
+            Reset
+          </button>
+        ) : null}
+      </div>
       <Field label="Rekening">
         <select
           className={inputClass}
@@ -55,7 +115,7 @@ export function TxForm({ type }: { type: "in" | "out" }) {
       <Field label="Kategori">
         <select
           className={inputClass}
-          value={categoryId}
+          value={effectiveCategoryId}
           onChange={(e) => setCategoryId(e.target.value)}
         >
           {cats.map((c) => (
@@ -78,7 +138,7 @@ export function TxForm({ type }: { type: "in" | "out" }) {
           className={inputClass}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Misal: makan siang"
+          placeholder={type === "in" ? "Misal: gaji, bonus" : "Misal: makan siang"}
         />
       </Field>
       <Button onClick={save} disabled={busy || amount <= 0} className="w-full">

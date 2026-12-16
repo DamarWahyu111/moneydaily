@@ -1,7 +1,8 @@
 "use client";
 
 import { loginAction } from "@/actions/auth";
-import { Button, Field, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
+import { Button, Card, Field, inputClass } from "@/components/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,6 +16,7 @@ export default function MasukPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError("");
     setBusy(true);
     const res = await loginAction({ email, password });
     setBusy(false);
@@ -26,40 +28,91 @@ export default function MasukPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-center px-5">
-      <p className="text-sm text-teal">Kas Harian</p>
-      <h1 className="mt-1 text-3xl font-semibold text-navy">Masuk dulu</h1>
-      <p className="mt-2 text-muted">Catat uang masuk dan keluar tanpa ribet.</p>
-      <form onSubmit={onSubmit} className="mt-8 space-y-4">
-        {error ? <p className="text-sm text-expense">{error}</p> : null}
-        <Field label="Email">
-          <input
-            className={inputClass}
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </Field>
-        <Field label="Kata sandi">
-          <input
-            className={inputClass}
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </Field>
-        <Button type="submit" disabled={busy} className="w-full">
-          {busy ? "Masuk…" : "Masuk"}
-        </Button>
-      </form>
+    <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-center px-5 py-10">
+      <div className="mb-6 flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal text-white shadow-card">
+          <WalletBadgeIcon />
+        </div>
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-teal">
+            Kas Harian
+          </p>
+          <h1 className="text-2xl font-semibold text-navy">Selamat datang</h1>
+        </div>
+      </div>
+
+      <Card className="p-5">
+        <p className="text-sm text-muted">
+          Masuk untuk mencatat dan memantau keuangan harianmu.
+        </p>
+
+        <form onSubmit={onSubmit} className="mt-5 space-y-4">
+          {error ? (
+            <p className="rounded-xl bg-expense/10 px-3 py-2.5 text-sm text-expense">
+              {error}
+            </p>
+          ) : null}
+
+          <Field label="Email Gmail">
+            <input
+              className={inputClass}
+              type="email"
+              autoComplete="username"
+              placeholder="nama@gmail.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </Field>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted">Kata sandi</span>
+              <Link
+                href="/lupa-sandi"
+                className="text-xs font-medium text-teal"
+              >
+                Lupa sandi?
+              </Link>
+            </div>
+            <PasswordInput
+              value={password}
+              onChange={setPassword}
+              autoComplete="current-password"
+              placeholder="Masukkan kata sandi"
+              required
+            />
+          </div>
+
+          <Button type="submit" disabled={busy} className="mt-2 w-full">
+            {busy ? "Memproses…" : "Masuk"}
+          </Button>
+        </form>
+      </Card>
+
       <p className="mt-6 text-center text-sm text-muted">
         Belum punya akun?{" "}
-        <Link href="/daftar" className="font-medium text-teal">
-          Daftar
+        <Link href="/daftar" className="font-semibold text-teal">
+          Daftar sekarang
         </Link>
       </p>
     </main>
+  );
+}
+
+function WalletBadgeIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect
+        x="3"
+        y="6"
+        width="18"
+        height="13"
+        rx="2.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path d="M3 10h18" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
   );
 }

@@ -10,12 +10,26 @@ import { useFinance } from "@/lib/finance-context";
 import { parseAmount } from "@/lib/money";
 import { useState } from "react";
 
+function estimateEta(remaining: number, monthlyPace: number) {
+  if (remaining <= 0) return "Sudah tercapai";
+  if (monthlyPace <= 0) return "Isi setoran bulanan untuk lihat perkiraan";
+  const months = Math.ceil(remaining / monthlyPace);
+  const dt = new Date();
+  dt.setMonth(dt.getMonth() + months);
+  const label = dt.toLocaleDateString("id-ID", {
+    month: "short",
+    year: "numeric",
+  });
+  return `Kira-kira ${months} bulan lagi (${label})`;
+}
+
 export default function TabunganPage() {
   const { state, apply } = useFinance();
   const s = state!;
   const [name, setName] = useState("");
   const [target, setTarget] = useState(0);
   const [add, setAdd] = useState<Record<string, number>>({});
+  const [pace, setPace] = useState<Record<string, number>>({});
 
   return (
     <div>
@@ -23,6 +37,8 @@ export default function TabunganPage() {
       <div className="space-y-2">
         {s.goals.map((g) => {
           const pct = g.target ? Math.round((g.saved / g.target) * 100) : 0;
+          const remaining = Math.max(0, g.target - g.saved);
+          const monthlyPace = pace[g.id] ?? 500000;
           return (
             <Card key={g.id}>
               <div className="flex justify-between">
@@ -41,6 +57,25 @@ export default function TabunganPage() {
               <div className="mt-2">
                 <Progress value={pct} />
               </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                <span>
+                  Sisa <Money value={remaining} size="sm" tone="muted" />
+                </span>
+                <span>{estimateEta(remaining, monthlyPace)}</span>
+              </div>
+              {remaining > 0 ? (
+                <div className="mt-2 flex items-center gap-2 text-xs text-muted">
+                  <span className="shrink-0">Jika nabung / bln:</span>
+                  <input
+                    className="h-8 w-28 rounded-lg border border-line bg-white px-2 text-xs text-navy outline-none focus:border-teal"
+                    inputMode="numeric"
+                    value={monthlyPace || ""}
+                    onChange={(e) =>
+                      setPace({ ...pace, [g.id]: parseAmount(e.target.value) })
+                    }
+                  />
+                </div>
+              ) : null}
               <div className="mt-3 flex gap-2">
                 <input
                   className={inputClass}

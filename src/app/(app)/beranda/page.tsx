@@ -6,6 +6,7 @@ import {
   insight,
   monthSummary,
   sortTransactions,
+  todaySummary,
   totalBalance,
 } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-context";
@@ -15,6 +16,7 @@ export default function BerandaPage() {
   const { state, user } = useFinance();
   const s = state!;
   const { income, expense, leftover } = monthSummary(s);
+  const today = todaySummary(s);
   const recent = sortTransactions(s.transactions).slice(0, 3);
 
   return (
@@ -50,6 +52,12 @@ export default function BerandaPage() {
             <p className="mt-1 font-medium tabular-nums">{compact(leftover)}</p>
           </div>
         </div>
+        <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-xs text-white/75">
+          <span>Hari ini</span>
+          <span className="tabular-nums">
+            +{compact(today.income)} / -{compact(today.expense)}
+          </span>
+        </div>
       </Card>
 
       <p className="mt-4 rounded-2xl bg-cream-2 px-4 py-3 text-sm text-navy">
@@ -59,7 +67,7 @@ export default function BerandaPage() {
       <div className="mt-4 grid grid-cols-3 gap-2">
         {s.accounts.map((a) => (
           <Card key={a.id} className="px-3 py-3">
-            <p className="text-xs text-muted">{a.name}</p>
+            <p className="truncate text-xs text-muted">{a.name}</p>
             <p className="mt-1 text-sm font-semibold tabular-nums">
               {compact(accountBalance(s, a.id))}
             </p>
@@ -108,7 +116,12 @@ export default function BerandaPage() {
           <p className="text-sm text-muted">Grafik bulan ini</p>
         </Link>
         <Link href="/catat/scan" className="rounded-2xl bg-white p-4 shadow-card">
-          <p className="font-medium">Scan struk</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-medium">Scan struk</p>
+            <span className="rounded-full bg-cream-2 px-2 py-0.5 text-[10px] font-medium text-muted">
+              Coming soon
+            </span>
+          </div>
           <p className="text-sm text-muted">Foto lalu cek</p>
         </Link>
       </div>

@@ -6,6 +6,7 @@ import { useFinance } from "@/lib/finance-context";
 import Link from "next/link";
 
 const links = [
+  { href: "/saya/akun", title: "Akun & keamanan", desc: "Profil, verifikasi Gmail, ganti sandi" },
   { href: "/saya/rekening", title: "Rekening", desc: "Tunai, bank, e-wallet" },
   { href: "/saya/kategori", title: "Kategori", desc: "Makan, bensin, gaji…" },
   { href: "/saya/transfer", title: "Transfer", desc: "Pindah antar rekening" },
@@ -38,7 +39,18 @@ export default function SayaPage() {
             </Card>
           </Link>
         ))}
-        <button className="w-full text-left" onClick={() => downloadExcel(state!)}>
+        <button
+          className="w-full text-left"
+          onClick={() => {
+            if (
+              state!.transactions.length > 500 &&
+              !confirm(`Export ${state!.transactions.length} transaksi ke Excel?`)
+            ) {
+              return;
+            }
+            downloadExcel(state!);
+          }}
+        >
           <Card>
             <p className="font-medium">Export Excel</p>
             <p className="text-sm text-muted">Semua transaksi + ringkasan saldo</p>

@@ -41,6 +41,39 @@ body {
   font-family: var(--font-geist-sans), sans-serif;
 }
 
+.auth-page { display: flex; min-height: 100dvh; align-items: center; justify-content: center; padding: 24px 20px; background: radial-gradient(circle at 90% 0%, rgb(14 124 123 / 0.08), transparent 27rem), var(--cream); }
+.auth-card { width: 100%; max-width: 430px; border: 1px solid rgb(230 223 211 / 0.9); border-radius: 24px; background: rgb(255 255 255 / 0.88); padding: 28px; box-shadow: 0 12px 32px rgb(28 36 48 / 0.06); }
+.auth-brand, .auth-link { color: var(--teal); }
+.auth-brand { font-size: 0.9rem; font-weight: 650; letter-spacing: -0.01em; }
+.auth-link { text-underline-offset: 3px; }
+.auth-link:hover { text-decoration: underline; }
+.auth-kicker { color: var(--teal); font-size: 0.8rem; font-weight: 600; }
+.auth-title { color: var(--navy); font-size: 1.75rem; font-weight: 650; letter-spacing: -0.035em; line-height: 1.2; }
+.auth-subtitle { margin-top: 0.6rem; color: var(--muted); font-size: 0.925rem; line-height: 1.55; }
+.auth-alert { border-radius: 12px; background: rgb(194 59 46 / 0.09); padding: 0.7rem 0.8rem; color: var(--expense); font-size: 0.875rem; }
+.auth-success { border-radius: 12px; background: rgb(15 123 74 / 0.1); padding: 0.7rem 0.8rem; color: var(--income); font-size: 0.875rem; }
+.auth-footer { margin-top: 1.5rem; text-align: center; color: var(--muted); font-size: 0.875rem; }
+.prose-copy > p { margin-top: 1rem; color: var(--muted); font-size: 0.925rem; line-height: 1.65; }
+.password-rules { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin-top: 0.45rem; color: var(--muted); font-size: 0.72rem; }
+.password-rules .is-valid { color: var(--income); }
+.privacy-list { display: grid; gap: 1rem; margin-top: 1.25rem; counter-reset: privacy; }
+.privacy-list li { display: grid; gap: 0.25rem; color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+.privacy-list strong { color: var(--navy); }
+.auth-spinner { display: inline-block; width: 1rem; height: 1rem; border: 2px solid rgb(255 255 255 / 0.45); border-top-color: white; border-radius: 999px; animation: auth-spin 0.7s linear infinite; }
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+@media (max-width: 420px) { .auth-card { border-radius: 20px; padding: 24px 20px; } }
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

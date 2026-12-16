@@ -1,6 +1,7 @@
 "use server";
 
-import { demoState, emptyState } from "@/lib/defaults";
+import { emptyState } from "@/lib/defaults";
+import { uid } from "@/lib/ids";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import {
   clearSessionCookie,
@@ -8,47 +9,118 @@ import {
   setSessionCookie,
 } from "@/lib/session";
 import {
+  consumeAuthCode,
   findUserByEmail,
   findUserById,
   insertUser,
   loadFreshState,
+  markUserEmailVerified,
+  saveAuthCode,
+  updateUserName,
+  updateUserPasswordHash,
   usingNeon,
 } from "@/lib/store";
-import { uid } from "@/lib/ids";
 import type { ActionResult, PublicUser } from "@/lib/types";
+import { randomInt } from "crypto";
 
-function publicUser(id: string, email: string, name: string): PublicUser {
-  return { id, email, name, usingNeon: usingNeon() };
+function publicUser(
+  id: string,
+  email: string,
+  name: string,
+  emailVerified = false,
+): PublicUser {
+  return { id, email, name, emailVerified, usingNeon: usingNeon() };
+}
+
+const GMAIL_RE = /^[a-z0-9._%+-]+@gmail\.com$/;
+
+function passwordError(password: string) {
+  if (password.length < 8) return "Kata sandi minimal 8 karakter.";
+  if (!/[a-z]/.test(password)) return "Kata sandi harus memiliki huruf kecil.";
+  if (!/[A-Z]/.test(password)) return "Kata sandi harus memiliki huruf besar.";
+  if (!/\d/.test(password)) return "Kata sandi harus memiliki angka.";
+  if (!/[^A-Za-z0-9]/.test(password)) return "Kata sandi harus memiliki simbol.";
+  if (/^(password|qwerty|123456|kas-harian)/i.test(password)) {
+    return "Gunakan kata sandi yang tidak mudah ditebak.";
+  }
+  return null;
+}
+
+async function sendOtpEmail(to: string, subject: string, code: string) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return false;
+  const from = process.env.EMAIL_FROM || "Kas Harian <onboarding@resend.dev>";
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to,
+        subject,
+        text: `Kode verifikasi Kas Harian kamu: ${code}\nBerlaku selama 15 menit.`,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function registerAction(form: {
   name: string;
   email: string;
   password: string;
-  demo?: boolean;
+  confirmPassword: string;
+  privacyAccepted: boolean;
 }): Promise<ActionResult> {
   const name = form.name.trim();
   const email = form.email.trim().toLowerCase();
   const password = form.password;
+  const confirmPassword = form.confirmPassword;
+
   if (name.length < 2) return { ok: false, error: "Nama minimal 2 huruf." };
-  if (!email.includes("@")) return { ok: false, error: "Email tidak valid." };
-  if (password.length < 6)
-    return { ok: false, error: "Kata sandi minimal 6 karakter." };
+  if (!GMAIL_RE.test(email)) {
+    return { ok: false, error: "Email harus menggunakan @gmail.com." };
+  }
+  const passwordValidationError = passwordError(password);
+  if (passwordValidationError) return { ok: false, error: passwordValidationError };
+  if (password !== confirmPassword) {
+    return { ok: false, error: "Kata sandi dan ulangi kata sandi tidak sama." };
+  }
+  if (!form.privacyAccepted) {
+    return { ok: false, error: "Setujui kebijakan privasi untuk melanjutkan." };
+  }
 
-  const exists = await findUserByEmail(email);
-  if (exists) return { ok: false, error: "Email sudah terdaftar." };
+  try {
+    const exists = await findUserByEmail(email);
+    if (exists) return { ok: false, error: "Email sudah terdaftar." };
 
-  const user = {
-    id: uid(),
-    email,
-    name,
-    passwordHash: await hashPassword(password),
-    state: form.demo ? demoState() : emptyState(),
-    createdAt: new Date().toISOString(),
-  };
-  await insertUser(user);
-  await setSessionCookie(user.id);
-  return { ok: true, state: user.state, user: publicUser(user.id, email, name) };
+    const user = {
+      id: uid(),
+      email,
+      name,
+      passwordHash: await hashPassword(password),
+      emailVerified: false,
+      state: emptyState(),
+      createdAt: new Date().toISOString(),
+    };
+    await insertUser(user);
+    return {
+      ok: true,
+      state: user.state,
+      user: publicUser(user.id, email, name, false),
+    };
+  } catch (error) {
+    console.error("Registration database error", error);
+    return {
+      ok: false,
+      error: "Akun belum dapat disimpan. Silakan coba lagi beberapa saat lagi.",
+    };
+  }
 }
 
 export async function loginAction(form: {
@@ -56,6 +128,9 @@ export async function loginAction(form: {
   password: string;
 }): Promise<ActionResult> {
   const email = form.email.trim().toLowerCase();
+  if (!email || !form.password) {
+    return { ok: false, error: "Email dan kata sandi wajib diisi." };
+  }
   const user = await findUserByEmail(email);
   if (!user) return { ok: false, error: "Email atau kata sandi salah." };
   const ok = await verifyPassword(form.password, user.passwordHash);
@@ -65,7 +140,12 @@ export async function loginAction(form: {
   return {
     ok: true,
     state: fresh?.state ?? user.state,
-    user: publicUser(user.id, user.email, user.name),
+    user: publicUser(
+      user.id,
+      user.email,
+      user.name,
+      Boolean(user.emailVerified),
+    ),
   };
 }
 
@@ -81,7 +161,12 @@ export async function bootstrapAction(): Promise<ActionResult> {
   return {
     ok: true,
     state: fresh.state,
-    user: publicUser(fresh.user.id, fresh.user.email, fresh.user.name),
+    user: publicUser(
+      fresh.user.id,
+      fresh.user.email,
+      fresh.user.name,
+      Boolean(fresh.user.emailVerified),
+    ),
   };
 }
 
@@ -95,4 +180,104 @@ export async function requireUser() {
   const user = await findUserById(id);
   if (!user) throw new Error("Sesi tidak valid.");
   return user;
+}
+
+export async function updateProfileAction(nameInput: string): Promise<ActionResult> {
+  const user = await requireUser();
+  const name = nameInput.trim();
+  if (name.length < 2) return { ok: false, error: "Nama minimal 2 huruf." };
+  await updateUserName(user.id, name);
+  return {
+    ok: true,
+    state: user.state,
+    user: publicUser(user.id, user.email, name, Boolean(user.emailVerified)),
+  };
+}
+
+export async function changePasswordAction(input: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const valid = await verifyPassword(input.currentPassword, user.passwordHash);
+  if (!valid) return { ok: false, error: "Kata sandi lama salah." };
+  const passwordValidationError = passwordError(input.newPassword);
+  if (passwordValidationError) return { ok: false, error: passwordValidationError };
+  if (input.newPassword !== input.confirmPassword) {
+    return { ok: false, error: "Kata sandi baru dan ulangi tidak sama." };
+  }
+  await updateUserPasswordHash(user.id, await hashPassword(input.newPassword));
+  return { ok: true };
+}
+
+export async function requestPasswordResetAction(
+  emailInput: string,
+): Promise<{ ok: true; sentViaEmail: boolean; devCode?: string } | { ok: false; error: string }> {
+  const email = emailInput.trim().toLowerCase();
+  if (!GMAIL_RE.test(email)) {
+    return { ok: false, error: "Masukkan alamat email @gmail.com." };
+  }
+  const user = await findUserByEmail(email);
+  if (!user) {
+    return { ok: false, error: "Email tidak terdaftar." };
+  }
+  const code = String(randomInt(100000, 999999));
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  await saveAuthCode(uid(), email, "reset", code, expiresAt);
+  const sentViaEmail = await sendOtpEmail(
+    email,
+    "Kode Reset Kata Sandi Kas Harian",
+    code,
+  );
+  return sentViaEmail ? { ok: true, sentViaEmail: true } : { ok: true, sentViaEmail: false, devCode: code };
+}
+
+export async function resetPasswordAction(input: {
+  email: string;
+  code: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const email = input.email.trim().toLowerCase();
+  const passwordValidationError = passwordError(input.newPassword);
+  if (passwordValidationError) return { ok: false, error: passwordValidationError };
+  if (input.newPassword !== input.confirmPassword) {
+    return { ok: false, error: "Kata sandi baru dan ulangi tidak sama." };
+  }
+  const user = await findUserByEmail(email);
+  if (!user) return { ok: false, error: "Email tidak terdaftar." };
+  const ok = await consumeAuthCode(email, "reset", input.code.trim());
+  if (!ok) return { ok: false, error: "Kode salah atau sudah kedaluwarsa." };
+  await updateUserPasswordHash(user.id, await hashPassword(input.newPassword));
+  return { ok: true };
+}
+
+export async function requestEmailVerificationAction(): Promise<
+  { ok: true; sentViaEmail: boolean; devCode?: string } | { ok: false; error: string }
+> {
+  const user = await requireUser();
+  const code = String(randomInt(100000, 999999));
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  await saveAuthCode(uid(), user.email, "verify", code, expiresAt);
+  const sentViaEmail = await sendOtpEmail(
+    user.email,
+    "Kode Verifikasi Gmail Kas Harian",
+    code,
+  );
+  return sentViaEmail ? { ok: true, sentViaEmail: true } : { ok: true, sentViaEmail: false, devCode: code };
+}
+
+export async function confirmEmailVerificationAction(
+  code: string,
+): Promise<ActionResult> {
+  const user = await requireUser();
+  const ok = await consumeAuthCode(user.email, "verify", code.trim());
+  if (!ok) return { ok: false, error: "Kode salah atau sudah kedaluwarsa." };
+  await markUserEmailVerified(user.id);
+  return {
+    ok: true,
+    state: user.state,
+    user: publicUser(user.id, user.email, user.name, true),
+  };
 }
