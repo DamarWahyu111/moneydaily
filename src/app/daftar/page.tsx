@@ -2,6 +2,7 @@
 
 import { registerAction } from "@/actions/auth";
 import { PasswordInput } from "@/components/password-input";
+import { PrivacyPolicyDialog } from "@/components/privacy-policy-dialog";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,6 +17,7 @@ export default function DaftarPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -168,9 +170,7 @@ export default function DaftarPage() {
               onChange={(e) => setPrivacyAccepted(e.target.checked)}
               required
             />
-            <span>
-              Saya menyetujui penyimpanan data akun & transaksi untuk keperluan aplikasi Kas Harian.
-            </span>
+            <span>Saya menyetujui <button type="button" onClick={() => setPrivacyOpen(true)} className="font-semibold text-teal underline underline-offset-2">Kebijakan Privasi</button> dan penyimpanan data akun & transaksi untuk keperluan aplikasi Kas Harian.</span>
           </label>
 
           <Button type="submit" disabled={busy} className="mt-2 w-full">
@@ -185,6 +185,7 @@ export default function DaftarPage() {
           Masuk
         </Link>
       </p>
+      <PrivacyPolicyDialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </main>
   );
 }

@@ -24,7 +24,7 @@ export function BottomNav() {
               <li key={item.href} className="flex justify-center">
                 <Link
                   href={item.href}
-                  className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-teal text-white shadow-card"
+                  className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-brown text-white shadow-card"
                   aria-label="Catat"
                 >
                   <item.icon />

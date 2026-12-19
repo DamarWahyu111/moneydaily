@@ -8,6 +8,7 @@
   --income: #0f7b4a;
   --expense: #c23b2e;
   --teal: #0e7c7b;
+  --brown: #855b42;
   --amber: #e8a317;
   --line: #e6dfd3;
   --card: #ffffff;
@@ -21,6 +22,7 @@
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-teal: var(--teal);
+  --color-brown: var(--brown);
   --color-amber: var(--amber);
   --color-line: var(--line);
   --color-card: var(--card);
@@ -70,12 +72,12 @@ body {
 .budget-art::before { position: absolute; width: 30px; height: 44px; border: 2px solid currentColor; border-radius: 9px; content: ""; opacity: .32; transform: rotate(12deg); }
 .budget-art span { position: relative; z-index: 1; display: grid; width: 25px; height: 25px; place-items: center; border-radius: 999px; background: white; }
 .budget-overview { background: linear-gradient(135deg, #0e7c7b, #176a77); box-shadow: 0 12px 24px rgb(14 124 123 / .16); }
-.add-budget-card { display: flex; width: 100%; align-items: center; gap: .75rem; border: 1px dashed rgb(14 124 123 / .38); border-radius: 16px; padding: .85rem 1rem; background: rgb(14 124 123 / .04); text-align: left; color: var(--navy); transition: background .15s ease; }
-.add-budget-card:active { background: rgb(14 124 123 / .1); }
+.add-budget-card { display: flex; width: 100%; align-items: center; gap: .75rem; border: 1px dashed rgb(133 91 66 / .38); border-radius: 16px; padding: .85rem 1rem; background: rgb(133 91 66 / .04); text-align: left; color: var(--navy); transition: background .15s ease; }
+.add-budget-card:active { background: rgb(133 91 66 / .1); }
 .add-budget-card strong, .add-budget-card small { display: block; }
 .add-budget-card strong { font-size: .875rem; }
 .add-budget-card small { margin-top: .12rem; color: var(--muted); font-size: .75rem; }
-.add-budget-icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: var(--teal); color: white; font-size: 1.2rem; }
+.add-budget-icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: var(--brown); color: white; font-size: 1.2rem; }
 .icon-action { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 10px; color: var(--muted); font-size: 1.4rem; line-height: 1; transition: background .15s ease; }
 .icon-action:active { background: var(--cream-2); }
 .category-mark { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border-radius: 12px; background: #e2f2ef; color: var(--teal); font-size: .8rem; font-weight: 700; }

@@ -23,7 +23,7 @@ export default function ScanPage() {
         <div className="pt-2">
           <Link
             href="/catat"
-            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-teal px-5 text-sm font-medium text-white"
+            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-brown px-5 text-sm font-medium text-white"
           >
             Catat cepat sekarang
           </Link>

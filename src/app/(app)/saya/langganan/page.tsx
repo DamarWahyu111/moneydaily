@@ -5,10 +5,11 @@ import {
   toggleRecurringAction,
   upsertRecurringAction,
 } from "@/actions/kas";
+import { AccountSelect } from "@/components/account-select";
 import { Button, Card, Field, inputClass, Money, ScreenTitle } from "@/components/ui";
 import { useFinance } from "@/lib/finance-context";
 import { todayISO } from "@/lib/ids";
-import { parseAmount } from "@/lib/money";
+import { formatRp, parseAmount } from "@/lib/money";
 import { useState } from "react";
 
 export default function LanggananPage() {
@@ -80,22 +81,12 @@ export default function LanggananPage() {
           <input
             className={inputClass}
             inputMode="numeric"
-            value={amount || ""}
+            value={amount ? formatRp(amount) : ""}
             onChange={(e) => setAmount(parseAmount(e.target.value))}
           />
         </Field>
         <Field label="Rekening">
-          <select
-            className={inputClass}
-            value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
-          >
-            {s.accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
+          <AccountSelect accounts={s.accounts} value={accountId} onChange={setAccountId} className={inputClass} />
         </Field>
         <Field label="Kategori">
           <select

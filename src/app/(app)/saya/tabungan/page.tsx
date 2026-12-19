@@ -7,7 +7,7 @@ import {
 } from "@/actions/kas";
 import { Button, Card, Field, inputClass, Money, Progress, ScreenTitle } from "@/components/ui";
 import { useFinance } from "@/lib/finance-context";
-import { parseAmount } from "@/lib/money";
+import { formatRp, parseAmount } from "@/lib/money";
 import { useState } from "react";
 
 function estimateEta(remaining: number, monthlyPace: number) {
@@ -69,7 +69,7 @@ export default function TabunganPage() {
                   <input
                     className="h-8 w-28 rounded-lg border border-line bg-white px-2 text-xs text-navy outline-none focus:border-teal"
                     inputMode="numeric"
-                    value={monthlyPace || ""}
+                    value={monthlyPace ? formatRp(monthlyPace) : ""}
                     onChange={(e) =>
                       setPace({ ...pace, [g.id]: parseAmount(e.target.value) })
                     }
@@ -81,7 +81,7 @@ export default function TabunganPage() {
                   className={inputClass}
                   placeholder="Setor"
                   inputMode="numeric"
-                  value={add[g.id] || ""}
+                  value={add[g.id] ? formatRp(add[g.id]) : ""}
                   onChange={(e) =>
                     setAdd({ ...add, [g.id]: parseAmount(e.target.value) })
                   }
@@ -118,7 +118,7 @@ export default function TabunganPage() {
           <input
             className={inputClass}
             inputMode="numeric"
-            value={target || ""}
+            value={target ? formatRp(target) : ""}
             onChange={(e) => setTarget(parseAmount(e.target.value))}
           />
         </Field>

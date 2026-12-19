@@ -3,7 +3,7 @@
 import { deleteDebtAction, payDebtAction, upsertDebtAction } from "@/actions/kas";
 import { Button, Card, Field, inputClass, Money, Progress, ScreenTitle } from "@/components/ui";
 import { useFinance } from "@/lib/finance-context";
-import { parseAmount } from "@/lib/money";
+import { formatRp, parseAmount } from "@/lib/money";
 import type { DebtKind } from "@/lib/types";
 import { useState } from "react";
 
@@ -55,7 +55,7 @@ export default function HutangPage() {
                   className={inputClass}
                   placeholder="Bayar"
                   inputMode="numeric"
-                  value={pay[d.id] || ""}
+                  value={pay[d.id] ? formatRp(pay[d.id]) : ""}
                   onChange={(e) =>
                     setPay({ ...pay, [d.id]: parseAmount(e.target.value) })
                   }
@@ -101,7 +101,7 @@ export default function HutangPage() {
           <input
             className={inputClass}
             inputMode="numeric"
-            value={total || ""}
+            value={total ? formatRp(total) : ""}
             onChange={(e) => setTotal(parseAmount(e.target.value))}
           />
         </Field>

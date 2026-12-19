@@ -64,7 +64,7 @@ export function Button({
   className?: string;
 }) {
   const styles = {
-    primary: "bg-teal text-white",
+    primary: "bg-brown text-white",
     ghost: "bg-transparent text-navy",
     danger: "bg-expense text-white",
     soft: "bg-cream-2 text-navy",

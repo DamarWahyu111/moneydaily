@@ -30,7 +30,7 @@ export default function BerandaPage() {
   const s = state!;
   const { income, expense, leftover } = monthSummary(s);
   const today = todaySummary(s);
-  const recent = sortTransactions(s.transactions).slice(0, 3);
+  const recent = sortTransactions(s.transactions).slice(0, 5);
   const todayDate = todayISO();
   const [openAccountType, setOpenAccountType] = useState<AccountType | null>(null);
 
@@ -269,7 +269,7 @@ export default function BerandaPage() {
               </p>
               <Link
                 href="/catat"
-                className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-teal px-5 text-xs font-medium text-white"
+                className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-brown px-5 text-xs font-medium text-white"
               >
                 Catat sekarang
               </Link>

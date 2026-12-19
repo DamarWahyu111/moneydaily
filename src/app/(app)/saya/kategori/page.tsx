@@ -21,8 +21,9 @@ export default function KategoriPage() {
             {k === "out" ? "Pengeluaran" : "Pemasukan"}
           </h2>
           <div className="space-y-2">
-            {s.categories
+            {[...s.categories]
               .filter((c) => c.kind === k)
+              .sort((a, b) => Number(a.name === "Lainnya") - Number(b.name === "Lainnya"))
               .map((c) => (
                 <Card key={c.id} className="flex items-center justify-between">
                   <p>{c.name}</p>
