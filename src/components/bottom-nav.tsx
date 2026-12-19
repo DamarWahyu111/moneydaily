@@ -8,7 +8,7 @@ const items = [
   { href: "/riwayat", label: "Riwayat", icon: ListIcon },
   { href: "/catat", label: "Catat", icon: PlusIcon, main: true },
   { href: "/anggaran", label: "Anggaran", icon: WalletIcon },
-  { href: "/saya", label: "Saya", icon: UserIcon },
+  { href: "/saya", label: "Profile", icon: UserIcon },
 ];
 
 export function BottomNav() {

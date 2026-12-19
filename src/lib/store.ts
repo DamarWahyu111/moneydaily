@@ -151,12 +151,12 @@ export async function neonSql() {
 
 type SqlClient = NonNullable<Awaited<ReturnType<typeof neonSql>>>;
 
-async function syncRelationalTables(
+function relationalSyncQueries(
   sql: SqlClient,
   userId: string,
   state: AppState,
 ) {
-  await Promise.all([
+  const queries = [
     sql`DELETE FROM kas_accounts WHERE user_id = ${userId}`,
     sql`DELETE FROM kas_categories WHERE user_id = ${userId}`,
     sql`DELETE FROM kas_transactions WHERE user_id = ${userId}`,
@@ -164,22 +164,22 @@ async function syncRelationalTables(
     sql`DELETE FROM kas_debts WHERE user_id = ${userId}`,
     sql`DELETE FROM kas_goals WHERE user_id = ${userId}`,
     sql`DELETE FROM kas_recurring WHERE user_id = ${userId}`,
-  ]);
+  ];
 
   for (const a of state.accounts) {
-    await sql`
+    queries.push(sql`
       INSERT INTO kas_accounts (id, user_id, name, type)
       VALUES (${a.id}, ${userId}, ${a.name}, ${a.type})
-    `;
+    `);
   }
   for (const c of state.categories) {
-    await sql`
+    queries.push(sql`
       INSERT INTO kas_categories (id, user_id, name, kind)
       VALUES (${c.id}, ${userId}, ${c.name}, ${c.kind})
-    `;
+    `);
   }
   for (const t of state.transactions) {
-    await sql`
+    queries.push(sql`
       INSERT INTO kas_transactions (
         id, user_id, type, amount, date, account_id, category_id,
         note, transfer_id, receipt_json, recurring_id, created_at
@@ -190,28 +190,28 @@ async function syncRelationalTables(
         ${t.receipt ? JSON.stringify(t.receipt) : null},
         ${t.recurringId ?? null}, ${t.createdAt}
       )
-    `;
+    `);
   }
   for (const b of state.budgets) {
-    await sql`
+    queries.push(sql`
       INSERT INTO kas_budgets (id, user_id, category_id, monthly_limit)
       VALUES (${b.id}, ${userId}, ${b.categoryId}, ${b.monthlyLimit})
-    `;
+    `);
   }
   for (const d of state.debts) {
-    await sql`
+    queries.push(sql`
       INSERT INTO kas_debts (id, user_id, name, kind, total, paid, note)
       VALUES (${d.id}, ${userId}, ${d.name}, ${d.kind}, ${d.total}, ${d.paid}, ${d.note})
-    `;
+    `);
   }
   for (const g of state.goals) {
-    await sql`
+    queries.push(sql`
       INSERT INTO kas_goals (id, user_id, name, target, saved, note)
       VALUES (${g.id}, ${userId}, ${g.name}, ${g.target}, ${g.saved}, ${g.note})
-    `;
+    `);
   }
   for (const r of state.recurring) {
-    await sql`
+    queries.push(sql`
       INSERT INTO kas_recurring (
         id, user_id, type, amount, account_id, category_id, note, next_date, active
       )
@@ -219,8 +219,10 @@ async function syncRelationalTables(
         ${r.id}, ${userId}, ${r.type}, ${r.amount}, ${r.accountId},
         ${r.categoryId}, ${r.note}, ${r.nextDate}, ${r.active}
       )
-    `;
+    `);
   }
+
+  return queries;
 }
 
 function rowToUser(row: {
@@ -310,19 +312,11 @@ export async function findUserById(id: string) {
 export async function insertUser(user: StoredUser) {
   const sql = await neonSql();
   if (sql) {
-    await sql`
-      INSERT INTO kas_users (id, email, name, password_hash, email_verified, state, created_at)
-      VALUES (
-        ${user.id},
-        ${user.email},
-        ${user.name},
-        ${user.passwordHash},
-        ${Boolean(user.emailVerified)},
-        ${JSON.stringify(user.state)},
-        ${user.createdAt}
-      )
-    `;
-    await syncRelationalTables(sql, user.id, user.state);
+    await sql.transaction([
+      sql`INSERT INTO kas_users (id, email, name, password_hash, email_verified, state, created_at)
+        VALUES (${user.id}, ${user.email}, ${user.name}, ${user.passwordHash}, ${Boolean(user.emailVerified)}, ${JSON.stringify(user.state)}, ${user.createdAt})`,
+      ...relationalSyncQueries(sql, user.id, user.state),
+    ]);
     return;
   }
   const db = await readFileDb();
@@ -333,10 +327,10 @@ export async function insertUser(user: StoredUser) {
 export async function saveUserState(id: string, state: AppState) {
   const sql = await neonSql();
   if (sql) {
-    await sql`
-      UPDATE kas_users SET state = ${JSON.stringify(state)} WHERE id = ${id}
-    `;
-    await syncRelationalTables(sql, id, state);
+    await sql.transaction([
+      sql`UPDATE kas_users SET state = ${JSON.stringify(state)} WHERE id = ${id}`,
+      ...relationalSyncQueries(sql, id, state),
+    ]);
     return;
   }
   const db = await readFileDb();

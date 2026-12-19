@@ -1,6 +1,7 @@
 "use client";
 
 import { addTransactionAction } from "@/actions/kas";
+import { AccountSelect } from "@/components/account-select";
 import { AmountInput } from "@/components/amount-input";
 import { Button, Field, inputClass } from "@/components/ui";
 import { useFinance } from "@/lib/finance-context";
@@ -99,18 +100,8 @@ export function TxForm({ type }: { type: "in" | "out" }) {
           </button>
         ) : null}
       </div>
-      <Field label="Rekening">
-        <select
-          className={inputClass}
-          value={accountId}
-          onChange={(e) => setAccountId(e.target.value)}
-        >
-          {state!.accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
+      <Field label={type === "in" ? "Uang masuk ke" : "Bayar dari"}>
+        <AccountSelect accounts={state!.accounts} value={accountId} onChange={setAccountId} className={inputClass} />
       </Field>
       <Field label="Kategori">
         <select

@@ -4,8 +4,12 @@ import { cookies } from "next/headers";
 const COOKIE = "kas_session";
 
 function secret() {
+  const configured = process.env.AUTH_SECRET;
+  if (process.env.NODE_ENV === "production" && (!configured || configured.length < 32)) {
+    throw new Error("AUTH_SECRET production harus diisi dan minimal 32 karakter.");
+  }
   return new TextEncoder().encode(
-    process.env.AUTH_SECRET || "dev-kas-harian-ganti-saat-produksi",
+    configured || "local-development-secret-do-not-use-in-production",
   );
 }
 
@@ -34,6 +38,7 @@ export async function setSessionCookie(userId: string) {
   jar.set(COOKIE, await signSession(userId), {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });

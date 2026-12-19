@@ -12,8 +12,9 @@ import {
 import { useFinance } from "@/lib/finance-context";
 import { todayISO } from "@/lib/ids";
 import { formatRp } from "@/lib/money";
+import type { AccountType } from "@/lib/types";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 function shiftDay(iso: string, delta: number) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -31,6 +32,20 @@ export default function BerandaPage() {
   const today = todaySummary(s);
   const recent = sortTransactions(s.transactions).slice(0, 3);
   const todayDate = todayISO();
+  const [openAccountType, setOpenAccountType] = useState<AccountType | null>(null);
+
+  const accountGroups = useMemo(() => (
+    (["cash", "bank", "ewallet"] as const).map((type) => {
+      const accounts = s.accounts.filter((account) => account.type === type);
+      return {
+        type,
+        label: accountTypeLabel(type),
+        accounts,
+        balance: accounts.reduce((sum, account) => sum + accountBalance(s, account.id), 0),
+      };
+    })
+  ), [s]);
+  const openGroup = accountGroups.find((group) => group.type === openAccountType);
 
   const weekBars = useMemo(() => {
     return Array.from({ length: 7 }, (_, idx) => {
@@ -123,15 +138,46 @@ export default function BerandaPage() {
           </Link>
         </div>
         <div className="grid grid-cols-3 gap-2">
-          {s.accounts.map((a) => (
-            <Card key={a.id} className="px-3 py-3">
-              <p className="truncate text-xs text-muted">{a.name}</p>
-              <p className="mt-1 text-sm font-semibold tabular-nums text-navy">
-                {formatRp(accountBalance(s, a.id))}
-              </p>
-            </Card>
-          ))}
+          {accountGroups.map((group) => {
+            const active = openAccountType === group.type;
+            return (
+              <button
+                key={group.type}
+                type="button"
+                aria-expanded={active}
+                onClick={() => setOpenAccountType(active ? null : group.type)}
+                className="text-left"
+              >
+                <Card className={`h-full px-3 py-3 transition-colors ${active ? "ring-1 ring-teal" : ""}`}>
+                  <p className="truncate text-xs text-muted">{group.label}</p>
+                  <p className="mt-1 text-sm font-semibold tabular-nums text-navy">
+                    {formatRp(group.balance)}
+                  </p>
+                </Card>
+              </button>
+            );
+          })}
         </div>
+        {openGroup ? (
+          <Card className="mt-2 border border-line/70 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-semibold text-navy">Saldo aktif {openGroup.label}</p>
+              <Link href="/saya/rekening" className="text-xs font-medium text-teal">Kelola</Link>
+            </div>
+            {openGroup.accounts.length ? (
+              <div className="space-y-1.5">
+                {openGroup.accounts.map((account) => (
+                  <div key={account.id} className="flex items-center justify-between rounded-xl bg-cream-2 px-3 py-2">
+                    <span className="truncate text-xs font-medium text-navy">{account.name}</span>
+                    <Money value={accountBalance(s, account.id)} size="sm" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="py-2 text-xs leading-5 text-muted">Belum ada {openGroup.label.toLowerCase()} aktif. Tambahkan dari Kelola rekening.</p>
+            )}
+          </Card>
+        ) : null}
       </section>
 
       <section>
@@ -258,7 +304,6 @@ export default function BerandaPage() {
 }
 
 const quickMenus = [
-  { href: "/saya/transfer", label: "Transfer", icon: TransferIcon },
   { href: "/saya/rekening", label: "Rekening", icon: CardIcon },
   { href: "/saya/kategori", label: "Kategori", icon: TagIcon },
   { href: "/saya/hutang", label: "Hutang", icon: HandshakeIcon },
@@ -275,13 +320,12 @@ function compact(n: number) {
   }).format(n);
 }
 
-function TransferIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M7 7h11l-3-3M17 17H6l3 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+function accountTypeLabel(type: AccountType) {
+  if (type === "cash") return "Tunai";
+  if (type === "bank") return "Bank";
+  return "E-Wallet";
 }
+
 function CardIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>

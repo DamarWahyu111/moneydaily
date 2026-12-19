@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/actions/auth";
+import { ACCOUNT_PROVIDER_OPTIONS } from "@/lib/account-options";
 import { applyRecurring } from "@/lib/finance";
 import { nowISO, todayISO, uid } from "@/lib/ids";
 import { uploadReceiptImage } from "@/lib/storage";
@@ -12,7 +13,6 @@ import type {
   CategoryKind,
   DebtKind,
   Receipt,
-  TxType,
 } from "@/lib/types";
 
 async function mutate(
@@ -24,6 +24,22 @@ async function mutate(
   if ("error" in next) return { ok: false, error: next.error };
   await saveUserState(user.id, next);
   return { ok: true, state: next };
+}
+
+function validateTransactionReferences(
+  state: AppState,
+  input: { accountId: string; categoryId?: string; type: "in" | "out" },
+) {
+  if (!state.accounts.some((account) => account.id === input.accountId)) {
+    return "Pilih rekening yang tersedia.";
+  }
+  if (input.categoryId) {
+    const category = state.categories.find((item) => item.id === input.categoryId);
+    if (!category || category.kind !== input.type) {
+      return "Kategori tidak sesuai dengan jenis transaksi.";
+    }
+  }
+  return null;
 }
 
 export async function addTransactionAction(input: {
@@ -47,6 +63,8 @@ export async function addTransactionAction(input: {
     };
   }
   return mutate((state) => {
+    const referenceError = validateTransactionReferences(state, input);
+    if (referenceError) return { error: referenceError };
     state.transactions.unshift({
       id: uid(),
       type: input.type,
@@ -80,6 +98,8 @@ export async function addSplitExpensesAction(input: {
     };
   }
   return mutate((state) => {
+    const referenceError = validateTransactionReferences(state, { ...input, type: "out" });
+    if (referenceError) return { error: referenceError };
     for (const item of items.reverse()) {
       state.transactions.unshift({
         id: uid(),
@@ -109,8 +129,14 @@ export async function updateTransactionAction(input: {
     const tx = state.transactions.find((t) => t.id === input.id);
     if (!tx) return { error: "Transaksi tidak ditemukan." };
     if (tx.type === "transfer-in" || tx.type === "transfer-out") {
-      return { error: "Transfer diubah dari menu Transfer." };
+      return { error: "Transfer lama tidak dapat diubah." };
     }
+    const referenceError = validateTransactionReferences(state, {
+      accountId: input.accountId,
+      categoryId: input.categoryId,
+      type: tx.type,
+    });
+    if (referenceError) return { error: referenceError };
     tx.amount = Math.round(input.amount);
     tx.date = input.date;
     tx.accountId = input.accountId;
@@ -139,17 +165,45 @@ export async function upsertAccountAction(input: {
   id?: string;
   name: string;
   type: AccountType;
+  initialBalance?: number;
 }): Promise<ActionResult> {
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Nama rekening wajib." };
+  if (!(["cash", "bank", "ewallet"] as const).includes(input.type)) {
+    return { ok: false, error: "Jenis rekening tidak valid." };
+  }
+  if (input.type !== "cash" && !ACCOUNT_PROVIDER_OPTIONS[input.type].includes(name)) {
+    return { ok: false, error: "Pilih bank atau e-wallet dari daftar yang tersedia." };
+  }
+  if (input.initialBalance && input.initialBalance < 0) {
+    return { ok: false, error: "Saldo awal tidak boleh negatif." };
+  }
   return mutate((state) => {
     if (input.id) {
       const acc = state.accounts.find((a) => a.id === input.id);
       if (!acc) return { error: "Rekening tidak ditemukan." };
+      if (state.accounts.some((account) => account.id !== input.id && account.type === input.type && account.name.toLowerCase() === name.toLowerCase())) {
+        return { error: "Rekening dengan nama dan jenis tersebut sudah ada." };
+      }
       acc.name = name;
       acc.type = input.type;
     } else {
-      state.accounts.push({ id: uid(), name, type: input.type });
+      if (state.accounts.some((account) => account.type === input.type && account.name.toLowerCase() === name.toLowerCase())) {
+        return { error: "Rekening dengan nama dan jenis tersebut sudah ada." };
+      }
+      const id = uid();
+      state.accounts.push({ id, name, type: input.type });
+      if (input.initialBalance && input.initialBalance > 0) {
+        state.transactions.unshift({
+          id: uid(),
+          type: "in",
+          amount: Math.round(input.initialBalance),
+          date: todayISO(),
+          accountId: id,
+          note: `Saldo awal ${name}`,
+          createdAt: nowISO(),
+        });
+      }
     }
     return state;
   });
@@ -191,50 +245,6 @@ export async function deleteCategoryAction(id: string): Promise<ActionResult> {
   return mutate((state) => {
     state.categories = state.categories.filter((c) => c.id !== id);
     state.budgets = state.budgets.filter((b) => b.categoryId !== id);
-    return state;
-  });
-}
-
-export async function transferAction(input: {
-  fromId: string;
-  toId: string;
-  amount: number;
-  date?: string;
-  note?: string;
-}): Promise<ActionResult> {
-  if (input.fromId === input.toId) {
-    return { ok: false, error: "Pilih rekening yang berbeda." };
-  }
-  if (input.amount <= 0) return { ok: false, error: "Nominal tidak valid." };
-  return mutate((state) => {
-    const transferId = uid();
-    const date = input.date || todayISO();
-    const note = input.note?.trim() || "Pindah rekening";
-    const payload = {
-      amount: Math.round(input.amount),
-      date,
-      transferId,
-      note,
-      createdAt: nowISO(),
-    };
-    const out: { id: string; type: TxType } = {
-      id: uid(),
-      type: "transfer-out",
-    };
-    const inn: { id: string; type: TxType } = {
-      id: uid(),
-      type: "transfer-in",
-    };
-    state.transactions.unshift({
-      ...out,
-      ...payload,
-      accountId: input.fromId,
-    });
-    state.transactions.unshift({
-      ...inn,
-      ...payload,
-      accountId: input.toId,
-    });
     return state;
   });
 }
@@ -307,6 +317,9 @@ export async function payDebtAction(input: {
   return mutate((state) => {
     const d = state.debts.find((x) => x.id === input.id);
     if (!d) return { error: "Data tidak ditemukan." };
+    if (!state.accounts.some((account) => account.id === input.accountId)) {
+      return { error: "Pilih rekening yang tersedia." };
+    }
     const pay = Math.min(Math.round(input.amount), d.total - d.paid);
     d.paid += pay;
     const isPayable = d.kind === "payable";
@@ -361,6 +374,9 @@ export async function contributeGoalAction(input: {
   return mutate((state) => {
     const g = state.goals.find((x) => x.id === input.id);
     if (!g) return { error: "Target tidak ditemukan." };
+    if (!state.accounts.some((account) => account.id === input.accountId)) {
+      return { error: "Pilih rekening yang tersedia." };
+    }
     const amount = Math.round(input.amount);
     g.saved += amount;
     state.transactions.unshift({
@@ -387,6 +403,8 @@ export async function upsertRecurringAction(input: {
 }): Promise<ActionResult> {
   if (input.amount <= 0) return { ok: false, error: "Nominal tidak valid." };
   return mutate((state) => {
+    const referenceError = validateTransactionReferences(state, input);
+    if (referenceError) return { error: referenceError };
     if (input.id) {
       const r = state.recurring.find((x) => x.id === input.id);
       if (!r) return { error: "Langganan tidak ditemukan." };

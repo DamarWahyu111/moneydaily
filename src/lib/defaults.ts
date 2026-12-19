@@ -3,11 +3,7 @@ import type { AppState } from "./types";
 
 export function emptyState(): AppState {
   return {
-    accounts: [
-      { id: uid(), name: "Tunai", type: "cash" },
-      { id: uid(), name: "Bank", type: "bank" },
-      { id: uid(), name: "E-wallet", type: "ewallet" },
-    ],
+    accounts: [{ id: uid(), name: "Tunai", type: "cash" }],
     categories: [
       { id: uid(), name: "Gaji", kind: "in" },
       { id: uid(), name: "Bonus", kind: "in" },
@@ -32,7 +28,8 @@ export function emptyState(): AppState {
 export function demoState(): AppState {
   const state = emptyState();
   const tunai = state.accounts[0];
-  const bank = state.accounts[1];
+  const bank = { id: uid(), name: "BCA", type: "bank" as const };
+  state.accounts.push(bank);
   const gaji = state.categories.find((c) => c.name === "Gaji")!;
   const makan = state.categories.find((c) => c.name === "Makanan")!;
   const belanja = state.categories.find((c) => c.name === "Belanja")!;
