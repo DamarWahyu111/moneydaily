@@ -141,6 +141,17 @@ body {
 .avatar-crop-frame { position: relative; width: min(256px, 76vw); aspect-ratio: 1; overflow: hidden; border: 4px solid var(--cream-2); border-radius: 999px; background: var(--cream-2); cursor: grab; touch-action: none; }
 .avatar-crop-frame:active { cursor: grabbing; }
 .avatar-crop-frame img { position: absolute; top: 50%; left: 50%; max-width: none; user-select: none; }
+.login-progress { position: fixed; top: 0; right: 0; left: 0; z-index: 80; height: 3px; overflow: hidden; background: rgb(14 124 123 / .12); }
+.login-progress span { display: block; width: 42%; height: 100%; border-radius: 999px; background: var(--brown); animation: login-progress 1s ease-in-out infinite; }
+.action-feedback, .pull-feedback { position: fixed; left: 50%; z-index: 60; display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--teal); box-shadow: 0 4px 16px rgb(28 36 48 / .13); }
+.action-feedback { top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); animation: fadeIn .16s ease-out; }
+.pull-feedback { top: 0; opacity: 0; pointer-events: none; transition: transform .18s ease, opacity .18s ease; }
+.pull-feedback.is-visible { opacity: 1; }
+.action-dots { display: flex; align-items: center; gap: 4px; }
+.action-dots i { width: 6px; height: 6px; border-radius: 999px; background: var(--brown); animation: action-dot .7s ease-in-out infinite alternate; }
+.action-dots i:last-child { animation-delay: .22s; }
+@keyframes login-progress { 0% { transform: translateX(-110%); } 55% { transform: translateX(150%); } 100% { transform: translateX(260%); } }
+@keyframes action-dot { from { transform: translateY(2px); opacity: .45; } to { transform: translateY(-2px); opacity: 1; } }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;

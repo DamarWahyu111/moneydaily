@@ -2,10 +2,43 @@
 
 import { BottomNav } from "@/components/bottom-nav";
 import { useFinance } from "@/lib/finance-context";
+import { useRef, useState } from "react";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { loading, error, state, undoInfo, pendingCount, undoLast, dismissUndo } =
+  const { loading, error, state, undoInfo, pendingCount, undoLast, dismissUndo, refresh } =
     useFinance();
+  const [pull, setPull] = useState(0);
+  const [refreshState, setRefreshState] = useState<"idle" | "loading" | "done">("idle");
+  const touchStart = useRef<number | null>(null);
+  const threshold = 72;
+
+  function onTouchStart(event: React.TouchEvent) {
+    if (window.scrollY <= 0 && refreshState === "idle") {
+      touchStart.current = event.touches[0]?.clientY ?? null;
+    }
+  }
+
+  function onTouchMove(event: React.TouchEvent) {
+    if (touchStart.current === null || refreshState !== "idle") return;
+    const distance = Math.max(0, (event.touches[0]?.clientY ?? 0) - touchStart.current);
+    if (distance > 0) event.preventDefault();
+    setPull(Math.min(threshold + 24, distance * 0.45));
+  }
+
+  async function onTouchEnd() {
+    const shouldRefresh = pull >= threshold;
+    touchStart.current = null;
+    setPull(0);
+    if (!shouldRefresh || refreshState !== "idle") return;
+    setRefreshState("loading");
+    try {
+      await refresh();
+      setRefreshState("done");
+      window.setTimeout(() => setRefreshState("idle"), 650);
+    } catch {
+      setRefreshState("idle");
+    }
+  }
 
   if (loading || !state) {
     return (
@@ -16,7 +49,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[430px] px-4 pb-28 pt-6">
+    <div className="mx-auto min-h-dvh w-full max-w-[430px] px-4 pb-28 pt-6" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
+      <div className={`pull-feedback ${refreshState !== "idle" || pull > 0 ? "is-visible" : ""}`} style={{ transform: `translate(-50%, ${refreshState === "idle" ? pull - 54 : 12}px)` }} aria-live="polite">
+        {refreshState === "done" ? <CheckIcon /> : <span className="action-dots" aria-hidden><i /><i /></span>}
+      </div>
       {pendingCount > 0 ? (
         <p className="mb-3 rounded-xl bg-amber/20 px-3 py-2 text-xs text-navy">
           {pendingCount} catatan menunggu sinyal · akan dikirim otomatis
@@ -51,4 +87,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <BottomNav />
     </div>
   );
+}
+
+function CheckIcon() {
+  return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden><path d="m6 12 4 4 8-8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }

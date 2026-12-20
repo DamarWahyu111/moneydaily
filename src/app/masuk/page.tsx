@@ -2,7 +2,6 @@
 
 import { loginAction } from "@/actions/auth";
 import { PasswordInput } from "@/components/password-input";
-import { setActionLoading } from "@/lib/action-loading";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,10 +18,15 @@ export default function MasukPage() {
     e.preventDefault();
     setError("");
     setBusy(true);
-    setActionLoading(true);
-    const res = await loginAction({ email, password });
+    let res;
+    try {
+      res = await loginAction({ email, password });
+    } catch {
+      setBusy(false);
+      setError("Login belum dapat diproses. Coba lagi.");
+      return;
+    }
     setBusy(false);
-    setActionLoading(false);
     if (!res.ok) {
       setError(res.error);
       return;
@@ -32,6 +36,7 @@ export default function MasukPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-center px-5 py-10">
+      {busy ? <div className="login-progress" role="status" aria-label="Memproses login"><span /></div> : null}
       <div className="mb-6 flex items-center gap-3">
         <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal text-white shadow-card">
           <WalletBadgeIcon />
