@@ -7,13 +7,13 @@ import {
 import { parseReceiptAction, type ScanDraft } from "@/actions/scan";
 import { AccountSelect } from "@/components/account-select";
 import { AmountInput } from "@/components/amount-input";
-import { Button, Field, ScreenTitle, inputClass } from "@/components/ui";
+import { Button, Card, Field, ScreenTitle, inputClass } from "@/components/ui";
 import { useFinance } from "@/lib/finance-context";
 import { todayISO } from "@/lib/ids";
 import { compressImage } from "@/lib/image";
 import { formatRp, parseAmount } from "@/lib/money";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function ScanPage() {
   const { state, apply, notifySaved } = useFinance();
@@ -24,6 +24,11 @@ export default function ScanPage() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [split, setSplit] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
   const [accountId, setAccountId] = useState(s.accounts[0]?.id ?? "");
   const belanja = s.categories.find(
     (c) => c.name === "Belanja" && c.kind === "out",
@@ -32,12 +37,41 @@ export default function ScanPage() {
     belanja?.id ?? s.categories.find((c) => c.kind === "out")?.id ?? "",
   );
 
-  async function onFile(file: File) {
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop();
+      }
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraOpen(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        for (const track of streamRef.current.getTracks()) {
+          track.stop();
+        }
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      void videoRef.current.play().catch(() => {});
+    }
+  }, [cameraOpen]);
+
+  async function processDataUrl(dataUrl: string) {
     setBusy(true);
     setScanError(null);
+    setImage(dataUrl);
     try {
-      const dataUrl = await compressImage(file);
-      setImage(dataUrl);
       const res = await parseReceiptAction(dataUrl);
       if (res.ok) {
         setDraft(res.draft);
@@ -52,6 +86,70 @@ export default function ScanPage() {
           hint: "Pembacaan otomatis gagal. Silakan isi manual dari foto di atas.",
         });
       }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openCamera() {
+    setCameraError(null);
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+      setCameraError(
+        "Kamera langsung tidak didukung di browser ini. Gunakan tombol Pilih dari galeri.",
+      );
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 1920 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        setCameraError(
+          "Izin kamera ditolak. Aktifkan izin kamera di pengaturan aplikasi/browser.",
+        );
+      } else {
+        setCameraError(
+          "Kamera tidak tersedia. Coba tutup aplikasi kamera lain atau pilih dari galeri.",
+        );
+      }
+    }
+  }
+
+  async function capturePhoto() {
+    const video = videoRef.current;
+    if (!video) return;
+    const vw = video.videoWidth || 720;
+    const vh = video.videoHeight || 1280;
+    const scale = Math.min(1, 900 / Math.max(vw, vh));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(vw * scale);
+    canvas.height = Math.round(vh * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+    stopCamera();
+    await processDataUrl(dataUrl);
+  }
+
+  async function onFile(file: File) {
+    stopCamera();
+    setBusy(true);
+    try {
+      const dataUrl = await compressImage(file);
+      await processDataUrl(dataUrl);
     } finally {
       setBusy(false);
     }
@@ -92,23 +190,57 @@ export default function ScanPage() {
     <div>
       <ScreenTitle
         title="Scan struk"
-        subtitle="Foto, cek draf, baru simpan."
+        subtitle="Arahkan kamera ke struk, cek draf, lalu simpan."
         back
       />
-      <label className="flex h-12 cursor-pointer items-center justify-center rounded-full bg-teal text-sm font-medium text-white">
-        {busy ? "Membaca struk…" : "Ambil / pilih foto"}
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          disabled={busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void onFile(file);
-          }}
-        />
-      </label>
+
+      {cameraOpen ? (
+        <Card className="overflow-hidden p-0">
+          <div className="relative bg-black">
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              autoPlay
+              className="max-h-[420px] w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-6 rounded-2xl border-2 border-dashed border-white/70" />
+          </div>
+          <div className="grid grid-cols-2 gap-2 p-3">
+            <Button variant="soft" onClick={stopCamera}>
+              Tutup
+            </Button>
+            <Button onClick={capturePhoto} disabled={busy}>
+              {busy ? "Memproses…" : "Ambil foto"}
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          <Button onClick={openCamera} disabled={busy}>
+            {busy ? "Membaca…" : "Buka kamera"}
+          </Button>
+          <label className="flex h-12 cursor-pointer items-center justify-center rounded-full border border-line bg-white px-4 text-sm font-medium text-navy shadow-card">
+            Pilih galeri
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              disabled={busy}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void onFile(file);
+              }}
+            />
+          </label>
+        </div>
+      )}
+
+      {cameraError ? (
+        <p className="mt-3 rounded-xl bg-amber/20 px-3 py-2 text-sm text-navy">
+          {cameraError}
+        </p>
+      ) : null}
 
       {scanError ? (
         <p className="mt-3 rounded-xl bg-expense/10 px-3 py-2 text-sm text-expense">
@@ -116,7 +248,7 @@ export default function ScanPage() {
         </p>
       ) : null}
 
-      {image ? (
+      {image && !cameraOpen ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={image}
