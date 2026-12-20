@@ -17,6 +17,7 @@ import {
   markUserEmailVerified,
   saveAuthCode,
   updateUserName,
+  updateUserAvatar,
   updateUserPasswordHash,
   usingNeon,
 } from "@/lib/store";
@@ -28,8 +29,9 @@ function publicUser(
   email: string,
   name: string,
   emailVerified = false,
+  avatarData?: string,
 ): PublicUser {
-  return { id, email, name, emailVerified, usingNeon: usingNeon() };
+  return { id, email, name, emailVerified, avatarData, usingNeon: usingNeon() };
 }
 
 const GMAIL_RE = /^[a-z0-9._%+-]+@gmail\.com$/;
@@ -154,6 +156,7 @@ export async function loginAction(form: {
       user.email,
       user.name,
       Boolean(user.emailVerified),
+      user.avatarData,
     ),
   };
 }
@@ -175,6 +178,7 @@ export async function bootstrapAction(): Promise<ActionResult> {
       fresh.user.email,
       fresh.user.name,
       Boolean(fresh.user.emailVerified),
+      fresh.user.avatarData,
     ),
   };
 }
@@ -199,7 +203,25 @@ export async function updateProfileAction(nameInput: string): Promise<ActionResu
   return {
     ok: true,
     state: user.state,
-    user: publicUser(user.id, user.email, name, Boolean(user.emailVerified)),
+    user: publicUser(user.id, user.email, name, Boolean(user.emailVerified), user.avatarData),
+  };
+}
+
+export async function updateProfileAvatarAction(imageData: string): Promise<ActionResult> {
+  const user = await requireUser();
+  const match = imageData.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return { ok: false, error: "Pilih foto JPG, PNG, atau WebP yang valid." };
+
+  const byteSize = Math.floor((match[2].length * 3) / 4);
+  if (byteSize > 1_500_000) {
+    return { ok: false, error: "Ukuran foto maksimal 1,5 MB." };
+  }
+
+  await updateUserAvatar(user.id, imageData);
+  return {
+    ok: true,
+    state: user.state,
+    user: publicUser(user.id, user.email, user.name, Boolean(user.emailVerified), imageData),
   };
 }
 
@@ -295,6 +317,6 @@ export async function confirmEmailVerificationAction(
   return {
     ok: true,
     state: user.state,
-    user: publicUser(user.id, user.email, user.name, true),
+    user: publicUser(user.id, user.email, user.name, true, user.avatarData),
   };
 }

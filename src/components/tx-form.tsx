@@ -4,6 +4,7 @@ import { addTransactionAction } from "@/actions/kas";
 import { AccountSelect } from "@/components/account-select";
 import { AmountInput } from "@/components/amount-input";
 import { Button, Field, inputClass } from "@/components/ui";
+import { sortCategories } from "@/lib/category-order";
 import { useFinance } from "@/lib/finance-context";
 import { todayISO } from "@/lib/ids";
 import { useRouter } from "next/navigation";
@@ -15,7 +16,7 @@ export function TxForm({ type }: { type: "in" | "out" }) {
   const [amount, setAmount] = useState(0);
   const [accountId, setAccountId] = useState(state!.accounts[0]?.id ?? "");
   const cats = useMemo(
-    () => state!.categories.filter((c) => c.kind === type),
+    () => sortCategories(state!.categories.filter((c) => c.kind === type)),
     [state, type],
   );
   const [categoryId, setCategoryId] = useState(cats[0]?.id ?? "");
@@ -133,7 +134,7 @@ export function TxForm({ type }: { type: "in" | "out" }) {
         />
       </Field>
       <Button onClick={save} disabled={busy || amount <= 0} className="w-full">
-        {busy ? "Menyimpan…" : "Simpan"}
+        Simpan
       </Button>
     </div>
   );

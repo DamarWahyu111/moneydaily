@@ -1,7 +1,9 @@
 "use client";
 
 import { formatRp } from "@/lib/money";
+import { setActionLoading } from "@/lib/action-loading";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 export function Money({
   value,
@@ -57,24 +59,40 @@ export function Button({
   className = "",
 }: {
   children: React.ReactNode;
-  onClick?: () => void;
+  onClick?: () => void | Promise<unknown>;
   type?: "button" | "submit";
   variant?: "primary" | "ghost" | "danger" | "soft";
   disabled?: boolean;
   className?: string;
 }) {
+  const [pending, setPending] = useState(false);
   const styles = {
     primary: "bg-brown text-white",
     ghost: "bg-transparent text-navy",
     danger: "bg-expense text-white",
     soft: "bg-cream-2 text-navy",
   };
+  async function handleClick() {
+    if (!onClick || pending) return;
+    const result = onClick();
+    if (!(result instanceof Promise)) return;
+    setPending(true);
+    setActionLoading(true);
+    try {
+      await result;
+    } finally {
+      setPending(false);
+      setActionLoading(false);
+    }
+  }
+
   return (
     <button
       type={type}
-      onClick={onClick}
-      disabled={disabled}
-      className={`h-12 rounded-full px-5 text-sm font-medium disabled:opacity-50 ${styles[variant]} ${className}`}
+      onClick={() => void handleClick()}
+      disabled={disabled || pending}
+      aria-busy={pending}
+      className={`inline-flex h-12 items-center justify-center rounded-full px-5 text-sm font-medium disabled:opacity-50 ${styles[variant]} ${className}`}
     >
       {children}
     </button>

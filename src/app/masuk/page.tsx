@@ -2,6 +2,7 @@
 
 import { loginAction } from "@/actions/auth";
 import { PasswordInput } from "@/components/password-input";
+import { setActionLoading } from "@/lib/action-loading";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,8 +19,10 @@ export default function MasukPage() {
     e.preventDefault();
     setError("");
     setBusy(true);
+    setActionLoading(true);
     const res = await loginAction({ email, password });
     setBusy(false);
+    setActionLoading(false);
     if (!res.ok) {
       setError(res.error);
       return;
@@ -84,9 +87,7 @@ export default function MasukPage() {
             />
           </div>
 
-          <Button type="submit" disabled={busy} className="mt-2 w-full">
-            {busy ? "Memproses…" : "Masuk"}
-          </Button>
+          <Button type="submit" disabled={busy} className="mt-2 w-full">Masuk</Button>
         </form>
       </Card>
 

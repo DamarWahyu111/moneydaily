@@ -1,13 +1,61 @@
 "use client";
 
+import { updateProfileAvatarAction } from "@/actions/auth";
+import { AvatarCropDialog } from "@/components/avatar-crop-dialog";
+import { ProfileAvatar } from "@/components/profile-avatar";
+import { setActionLoading } from "@/lib/action-loading";
 import { Card } from "@/components/ui";
+import { PrivacyPolicyDialog } from "@/components/privacy-policy-dialog";
 import { downloadExcel } from "@/lib/excel";
 import { useFinance } from "@/lib/finance-context";
 import Link from "next/link";
+import { useRef, useState } from "react";
 
 export default function SayaPage() {
-  const { user, state, logout } = useFinance();
-  const initial = (user?.name?.[0] ?? "K").toUpperCase();
+  const { user, state, logout, apply } = useFinance();
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
+  const [avatarToCrop, setAvatarToCrop] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  function chooseAvatar() {
+    avatarInputRef.current?.click();
+  }
+
+  function onAvatarChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    setAvatarError("");
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setAvatarError("Pilih foto JPG, PNG, atau WebP.");
+      return;
+    }
+    if (file.size > 1_500_000) {
+      setAvatarError("Ukuran foto maksimal 1,5 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => setAvatarError("Foto tidak dapat dibaca. Coba pilih file lain.");
+    reader.onload = () => {
+      if (typeof reader.result !== "string") return;
+      setAvatarToCrop(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function saveCroppedAvatar(imageData: string) {
+    setAvatarToCrop(null);
+    setActionLoading(true);
+    try {
+      const result = await updateProfileAvatarAction(imageData);
+      if (!apply(result)) setAvatarError(result.ok ? "" : result.error);
+    } catch {
+      setAvatarError("Foto belum dapat disimpan. Coba lagi.");
+    } finally {
+      setActionLoading(false);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -16,9 +64,10 @@ export default function SayaPage() {
       </header>
 
       <Card className="flex items-center gap-3.5 p-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal text-base font-semibold text-white">
-          {initial}
-        </div>
+        <input ref={avatarInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={onAvatarChange} />
+        <button type="button" onClick={chooseAvatar} className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2" aria-label="Ganti foto profil">
+          <ProfileAvatar name={user?.name} avatarData={user?.avatarData} editable />
+        </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="truncate font-semibold text-navy">
@@ -35,6 +84,8 @@ export default function SayaPage() {
             </span>
           </div>
           <p className="truncate text-xs text-muted">{user?.email}</p>
+          <button type="button" onClick={chooseAvatar} className="mt-1 text-xs font-medium text-teal">Ganti foto profil</button>
+          {avatarError ? <p className="mt-1 text-xs text-expense">{avatarError}</p> : null}
         </div>
       </Card>
 
@@ -75,12 +126,20 @@ export default function SayaPage() {
           </div>
           <ChevronIcon />
         </button>
-        <MenuLink
-          href="/kebijakan-privasi"
-          title="Kebijakan privasi"
-          desc="Bagaimana data akunmu dijaga"
-          icon={<DocIcon />}
-        />
+        <button
+          type="button"
+          onClick={() => setPrivacyOpen(true)}
+          className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors active:bg-cream-2"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-teal">
+            <DocIcon />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-navy">Kebijakan privasi</p>
+            <p className="text-xs text-muted">Bagaimana data akunmu dijaga</p>
+          </div>
+          <ChevronIcon />
+        </button>
       </Card>
 
       <button
@@ -90,6 +149,8 @@ export default function SayaPage() {
       >
         Keluar dari akun
       </button>
+      <PrivacyPolicyDialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      {avatarToCrop ? <AvatarCropDialog imageData={avatarToCrop} onCancel={() => setAvatarToCrop(null)} onConfirm={saveCroppedAvatar} /> : null}
     </div>
   );
 }

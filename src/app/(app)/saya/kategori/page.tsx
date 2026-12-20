@@ -2,6 +2,7 @@
 
 import { deleteCategoryAction, upsertCategoryAction } from "@/actions/kas";
 import { Button, Card, Field, inputClass, ScreenTitle } from "@/components/ui";
+import { sortCategories } from "@/lib/category-order";
 import { useFinance } from "@/lib/finance-context";
 import type { CategoryKind } from "@/lib/types";
 import { useState } from "react";
@@ -21,9 +22,7 @@ export default function KategoriPage() {
             {k === "out" ? "Pengeluaran" : "Pemasukan"}
           </h2>
           <div className="space-y-2">
-            {[...s.categories]
-              .filter((c) => c.kind === k)
-              .sort((a, b) => Number(a.name === "Lainnya") - Number(b.name === "Lainnya"))
+            {sortCategories(s.categories.filter((c) => c.kind === k))
               .map((c) => (
                 <Card key={c.id} className="flex items-center justify-between">
                   <p>{c.name}</p>

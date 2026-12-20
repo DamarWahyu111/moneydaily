@@ -1,6 +1,8 @@
 "use client";
 
 import { Card, Money } from "@/components/ui";
+import { AccountLogo } from "@/components/account-logo";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import {
   accountBalance,
   insight,
@@ -82,10 +84,10 @@ export default function BerandaPage() {
         </div>
         <Link
           href="/saya"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-teal text-sm font-semibold text-white shadow-card"
+          className="rounded-full shadow-card"
           aria-label="Profil"
         >
-          {(user?.name?.[0] ?? "K").toUpperCase()}
+          <ProfileAvatar name={user?.name} avatarData={user?.avatarData} size="sm" />
         </Link>
       </header>
 
@@ -168,7 +170,7 @@ export default function BerandaPage() {
               <div className="space-y-1.5">
                 {openGroup.accounts.map((account) => (
                   <div key={account.id} className="flex items-center justify-between rounded-xl bg-cream-2 px-3 py-2">
-                    <span className="truncate text-xs font-medium text-navy">{account.name}</span>
+                    <span className="flex min-w-0 items-center gap-2"><AccountLogo name={account.name} type={account.type} size="sm" /><span className="truncate text-xs font-medium text-navy">{account.name}</span></span>
                     <Money value={accountBalance(s, account.id)} size="sm" />
                   </div>
                 ))}
@@ -255,11 +257,8 @@ export default function BerandaPage() {
       </section>
 
       <section>
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2">
           <h2 className="text-sm font-medium text-muted">Baru saja</h2>
-          <Link href="/riwayat" className="text-xs font-medium text-teal">
-            Lihat semua
-          </Link>
         </div>
         <div className="space-y-2">
           {recent.length === 0 ? (
@@ -298,6 +297,14 @@ export default function BerandaPage() {
             })
           )}
         </div>
+        {recent.length > 0 ? (
+          <Link
+            href="/riwayat"
+            className="mt-3 flex h-12 items-center justify-center rounded-xl border border-line bg-white text-sm font-semibold text-brown transition-colors active:bg-cream-2"
+          >
+            Lihat semua transaksi
+          </Link>
+        ) : null}
       </section>
     </div>
   );

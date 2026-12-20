@@ -3,6 +3,7 @@
 import { registerAction } from "@/actions/auth";
 import { PasswordInput } from "@/components/password-input";
 import { PrivacyPolicyDialog } from "@/components/privacy-policy-dialog";
+import { setActionLoading } from "@/lib/action-loading";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -54,6 +55,7 @@ export default function DaftarPage() {
       return;
     }
     setBusy(true);
+    setActionLoading(true);
     const res = await registerAction({
       name,
       email: emailClean,
@@ -62,6 +64,7 @@ export default function DaftarPage() {
       privacyAccepted,
     });
     setBusy(false);
+    setActionLoading(false);
     if (!res.ok) {
       setError(res.error);
       return;
@@ -173,9 +176,7 @@ export default function DaftarPage() {
             <span>Saya menyetujui <button type="button" onClick={() => setPrivacyOpen(true)} className="font-semibold text-teal underline underline-offset-2">Kebijakan Privasi</button> dan penyimpanan data akun & transaksi untuk keperluan aplikasi Kas Harian.</span>
           </label>
 
-          <Button type="submit" disabled={busy} className="mt-2 w-full">
-            {busy ? "Memproses…" : "Buat akun"}
-          </Button>
+          <Button type="submit" disabled={busy} className="mt-2 w-full">Buat akun</Button>
         </form>
       </Card>
 

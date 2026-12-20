@@ -50,6 +50,7 @@ export async function neonSql() {
         id TEXT PRIMARY KEY,
         email TEXT UNIQUE NOT NULL,
         name TEXT NOT NULL,
+        avatar_data TEXT,
         password_hash TEXT NOT NULL,
         email_verified BOOLEAN NOT NULL DEFAULT false,
         state JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -59,6 +60,10 @@ export async function neonSql() {
     await sql`
       ALTER TABLE kas_users
       ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT false
+    `;
+    await sql`
+      ALTER TABLE kas_users
+      ADD COLUMN IF NOT EXISTS avatar_data TEXT
     `;
     await sql`
       CREATE TABLE IF NOT EXISTS kas_accounts (
@@ -229,6 +234,7 @@ function rowToUser(row: {
   id: string;
   email: string;
   name: string;
+  avatar_data?: string | null;
   password_hash: string;
   email_verified?: boolean;
   state: AppState;
@@ -238,6 +244,7 @@ function rowToUser(row: {
     id: row.id,
     email: row.email,
     name: row.name,
+    avatarData: row.avatar_data ?? undefined,
     passwordHash: row.password_hash,
     emailVerified: Boolean(row.email_verified),
     state: normalizeState(row.state),
@@ -265,7 +272,7 @@ export async function findUserByEmail(email: string) {
   const key = email.trim().toLowerCase();
   if (sql) {
     const rows = await sql`
-      SELECT id, email, name, password_hash, email_verified, state, created_at
+      SELECT id, email, name, avatar_data, password_hash, email_verified, state, created_at
       FROM kas_users WHERE email = ${key} LIMIT 1
     `;
     const row = rows[0] as
@@ -273,6 +280,7 @@ export async function findUserByEmail(email: string) {
           id: string;
           email: string;
           name: string;
+          avatar_data?: string | null;
           password_hash: string;
           email_verified?: boolean;
           state: AppState;
@@ -289,7 +297,7 @@ export async function findUserById(id: string) {
   const sql = await neonSql();
   if (sql) {
     const rows = await sql`
-      SELECT id, email, name, password_hash, email_verified, state, created_at
+      SELECT id, email, name, avatar_data, password_hash, email_verified, state, created_at
       FROM kas_users WHERE id = ${id} LIMIT 1
     `;
     const row = rows[0] as
@@ -297,6 +305,7 @@ export async function findUserById(id: string) {
           id: string;
           email: string;
           name: string;
+          avatar_data?: string | null;
           password_hash: string;
           email_verified?: boolean;
           state: AppState;
@@ -313,8 +322,8 @@ export async function insertUser(user: StoredUser) {
   const sql = await neonSql();
   if (sql) {
     await sql.transaction([
-      sql`INSERT INTO kas_users (id, email, name, password_hash, email_verified, state, created_at)
-        VALUES (${user.id}, ${user.email}, ${user.name}, ${user.passwordHash}, ${Boolean(user.emailVerified)}, ${JSON.stringify(user.state)}, ${user.createdAt})`,
+      sql`INSERT INTO kas_users (id, email, name, avatar_data, password_hash, email_verified, state, created_at)
+        VALUES (${user.id}, ${user.email}, ${user.name}, ${user.avatarData ?? null}, ${user.passwordHash}, ${Boolean(user.emailVerified)}, ${JSON.stringify(user.state)}, ${user.createdAt})`,
       ...relationalSyncQueries(sql, user.id, user.state),
     ]);
     return;
@@ -446,4 +455,17 @@ export async function loadFreshState(id: string) {
     await saveUserState(id, next);
   }
   return { user, state: next };
+}
+
+export async function updateUserAvatar(id: string, avatarData: string) {
+  const sql = await neonSql();
+  if (sql) {
+    await sql`UPDATE kas_users SET avatar_data = ${avatarData} WHERE id = ${id}`;
+    return;
+  }
+  const db = await readFileDb();
+  const user = db.users.find((u) => u.id === id);
+  if (!user) throw new Error("User tidak ditemukan");
+  user.avatarData = avatarData;
+  await writeFileDb(db);
 }
