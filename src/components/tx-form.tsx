@@ -52,7 +52,6 @@ export function TxForm({ type }: { type: "in" | "out" }) {
         date,
         note,
       });
-      setBusy(false);
       if (apply(res) && res.ok) {
         const savedId = res.state.transactions[0]?.id;
         if (savedId) {
@@ -62,7 +61,9 @@ export function TxForm({ type }: { type: "in" | "out" }) {
           );
         }
         router.push("/beranda");
+        return;
       }
+      setBusy(false);
     } catch {
       setBusy(false);
       queueOfflineTx({

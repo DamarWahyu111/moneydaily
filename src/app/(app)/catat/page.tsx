@@ -32,9 +32,9 @@ export default function CatatPage() {
       <TxForm type={tab} />
       <Link
         href="/catat/scan"
-        className="mt-6 flex h-12 items-center justify-center rounded-full border border-line text-sm font-medium text-muted"
+        className="mt-6 flex h-12 items-center justify-center rounded-full border border-line text-sm font-medium text-navy"
       >
-        Scan struk · Coming soon
+        Punya struk? Foto di sini
       </Link>
     </div>
   );

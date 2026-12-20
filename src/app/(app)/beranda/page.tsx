@@ -2,6 +2,7 @@
 
 import { Card, Money } from "@/components/ui";
 import { AccountLogo } from "@/components/account-logo";
+import { OnboardingAndReminder } from "@/components/onboarding-reminder";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import {
   accountBalance,
@@ -132,6 +133,7 @@ export default function BerandaPage() {
         </p>
       ) : null}
 
+      <OnboardingAndReminder state={s} todayIncome={today.income} todayExpense={today.expense} todayDate={todayDate} />
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-medium text-muted">Rekening</h2>
@@ -317,7 +319,7 @@ const quickMenus = [
   { href: "/saya/tabungan", label: "Tabungan", icon: TargetIcon },
   { href: "/saya/langganan", label: "Berulang", icon: RepeatIcon },
   { href: "/laporan", label: "Laporan", icon: ChartIcon },
-  { href: "/catat/scan", label: "Scan struk", icon: CameraIcon, soon: true },
+  { href: "/catat/scan", label: "Scan struk", icon: CameraIcon, soon: false },
 ];
 
 function compact(n: number) {

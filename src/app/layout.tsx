@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { ActionLoadingIndicator } from "@/components/action-loading-indicator";
+import { FetchSessionBridge } from "@/components/session-bridge";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,7 +28,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-cream text-navy">{children}<ActionLoadingIndicator /></body>
+      <body className="min-h-full bg-cream text-navy">
+        <FetchSessionBridge />
+        {children}
+        <ActionLoadingIndicator />
+      </body>
     </html>
   );
 }

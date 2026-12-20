@@ -146,10 +146,11 @@ export async function loginAction(form: {
   if (!user) return { ok: false, error: "Email atau kata sandi salah." };
   const ok = await verifyPassword(form.password, user.passwordHash);
   if (!ok) return { ok: false, error: "Email atau kata sandi salah." };
-  await setSessionCookie(user.id);
+  const token = await setSessionCookie(user.id);
   const fresh = await loadFreshState(user.id);
   return {
     ok: true,
+    token,
     state: fresh?.state ?? user.state,
     user: publicUser(
       user.id,

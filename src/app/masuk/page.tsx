@@ -2,6 +2,7 @@
 
 import { loginAction } from "@/actions/auth";
 import { PasswordInput } from "@/components/password-input";
+import { saveClientSessionToken } from "@/components/session-bridge";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,6 +32,7 @@ export default function MasukPage() {
       setError(res.error);
       return;
     }
+    saveClientSessionToken(res.token);
     router.replace("/beranda");
   }
 

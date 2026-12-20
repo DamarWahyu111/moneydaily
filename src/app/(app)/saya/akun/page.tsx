@@ -22,6 +22,45 @@ export default function AkunPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pwMsg, setPwMsg] = useState("");
   const [pwErr, setPwErr] = useState("");
+  const [reminderOn, setReminderOn] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("kas_daily_reminder") === "1";
+  });
+  const [notifStatus, setNotifStatus] = useState("");
+
+  async function toggleReminder() {
+    if (reminderOn) {
+      localStorage.setItem("kas_daily_reminder", "0");
+      setReminderOn(false);
+      setNotifStatus("Pengingat harian dimatikan.");
+      return;
+    }
+    if (typeof Notification === "undefined") {
+      setNotifStatus("Browser ini belum mendukung notifikasi.");
+      return;
+    }
+    const perm =
+      Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
+    if (perm !== "granted") {
+      setNotifStatus("Izin notifikasi ditolak browser.");
+      return;
+    }
+    localStorage.setItem("kas_daily_reminder", "1");
+    setReminderOn(true);
+    setNotifStatus("Pengingat harian aktif.");
+  }
+
+  function sendTestNotification() {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") {
+      setNotifStatus("Aktifkan pengingat dulu agar bisa tes notifikasi.");
+      return;
+    }
+    new Notification("Kas Harian", {
+      body: "Pengingat aktif! Jangan lupa catat pengeluaran hari ini.",
+    });
+  }
 
   return (
     <div className="space-y-4">
@@ -164,6 +203,35 @@ export default function AkunPage() {
         >
           Ganti sandi
         </Button>
+      </Card>
+
+      <Card className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="font-medium">Pengingat harian</p>
+            <p className="text-xs text-muted">
+              Ingatkan jika hari ini belum ada catatan transaksi
+            </p>
+          </div>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs ${
+              reminderOn ? "bg-income/10 text-income" : "bg-cream-2 text-muted"
+            }`}
+          >
+            {reminderOn ? "Aktif" : "Mati"}
+          </span>
+        </div>
+        {notifStatus ? <p className="text-xs text-muted">{notifStatus}</p> : null}
+        <div className="flex gap-2">
+          <Button variant="soft" className="flex-1" onClick={toggleReminder}>
+            {reminderOn ? "Matikan" : "Aktifkan"}
+          </Button>
+          {reminderOn ? (
+            <Button variant="soft" onClick={sendTestNotification}>
+              Tes
+            </Button>
+          ) : null}
+        </div>
       </Card>
     </div>
   );

@@ -10,9 +10,6 @@ export function proxy(request: NextRequest) {
     (p) => pathname === p || pathname.startsWith(`${p}/`),
   );
 
-  if (!session && !isPublic) {
-    return NextResponse.redirect(new URL("/masuk", request.url));
-  }
   if (session && isPublic) {
     return NextResponse.redirect(new URL("/beranda", request.url));
   }

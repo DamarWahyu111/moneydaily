@@ -13,6 +13,7 @@ import type {
   CategoryKind,
   DebtKind,
   Receipt,
+  RecurringFrequency,
 } from "@/lib/types";
 
 async function mutate(
@@ -400,8 +401,10 @@ export async function upsertRecurringAction(input: {
   categoryId: string;
   note?: string;
   nextDate: string;
+  frequency?: RecurringFrequency;
 }): Promise<ActionResult> {
   if (input.amount <= 0) return { ok: false, error: "Nominal tidak valid." };
+  const frequency: RecurringFrequency = input.frequency ?? "monthly";
   return mutate((state) => {
     const referenceError = validateTransactionReferences(state, input);
     if (referenceError) return { error: referenceError };
@@ -415,6 +418,7 @@ export async function upsertRecurringAction(input: {
         categoryId: input.categoryId,
         note: input.note?.trim() || "",
         nextDate: input.nextDate,
+        frequency,
       });
     } else {
       state.recurring.push({
@@ -425,6 +429,7 @@ export async function upsertRecurringAction(input: {
         categoryId: input.categoryId,
         note: input.note?.trim() || "",
         nextDate: input.nextDate,
+        frequency,
         active: true,
       });
     }

@@ -6,6 +6,7 @@ import { AccountLogo } from "@/components/account-logo";
 import { Button, Card, Field, Money, ScreenTitle, inputClass } from "@/components/ui";
 import { accountBalance } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-context";
+import { formatRp, parseAmount } from "@/lib/money";
 import type { AccountType } from "@/lib/types";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -23,6 +24,7 @@ export default function RekeningPage() {
   const requestedType = params.get("jenis");
   const type: AccountType = requestedType === "bank" || requestedType === "ewallet" ? requestedType : "cash";
   const [selectedProvider, setSelectedProvider] = useState("");
+  const [initialBalance, setInitialBalance] = useState(0);
   const s = state!;
   const config = TYPES.find((item) => item.type === type)!;
   const allAccounts = s.accounts.filter((account) => account.type === type);
@@ -34,8 +36,15 @@ export default function RekeningPage() {
 
   async function addProvider() {
     if (!selectedProvider || type === "cash") return;
-    const result = await upsertAccountAction({ name: selectedProvider, type });
-    if (apply(result) && result.ok) setSelectedProvider("");
+    const result = await upsertAccountAction({
+      name: selectedProvider,
+      type,
+      initialBalance,
+    });
+    if (apply(result) && result.ok) {
+      setSelectedProvider("");
+      setInitialBalance(0);
+    }
   }
 
   return <div className="space-y-5">
@@ -47,7 +56,7 @@ export default function RekeningPage() {
 
     <section><div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold text-navy">Saldo aktif</h2><p className="mt-0.5 text-xs text-muted">Rincian saldo {config.label.toLowerCase()} kamu.</p></div><span className="text-xs font-medium text-muted">{accounts.length} rekening</span></div>{accounts.length ? <div className="space-y-2">{accounts.map((account) => <Card key={account.id} className="account-card border border-line/70"><div className="flex items-center gap-3"><AccountLogo name={account.name} type={account.type} /><div className="min-w-0 flex-1"><p className="truncate font-medium text-navy">{account.name}</p><p className="mt-0.5 text-xs text-muted">{config.label}</p></div><Money value={accountBalance(s, account.id)} size="sm" /></div></Card>)}</div> : <Card className="border border-line/70 py-5 text-center"><p className="text-sm font-medium text-navy">{type === "bank" ? "Pilih bank terlebih dahulu di bawah" : type === "ewallet" ? "Pilih e-wallet terlebih dahulu di bawah" : "Belum ada uang tunai"}</p><p className="mt-1 text-xs text-muted">Rekening akan tampil setelah kamu memilihnya.</p></Card>}</section>
 
-    {type === "cash" ? <Card className="border border-line/70 p-4"><p className="font-semibold text-navy">Catat lewat Catat Cepat</p><p className="mt-1 text-xs leading-5 text-muted">Untuk menambah atau mengurangi saldo tunai, pilih Tunai pada Catat Cepat.</p><Link href="/catat" className="mt-3 inline-flex text-xs font-semibold text-teal">Buka Catat Cepat →</Link></Card> : <Card className="space-y-3 border border-line/70"><div><h2 className="font-semibold text-navy">Tambah {type === "bank" ? "bank" : "e-wallet"}</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih dari daftar resmi. Rekening baru langsung tersedia di Catat Cepat.</p></div><Field label={type === "bank" ? "Pilih bank" : "Pilih e-wallet"}><select className={inputClass} value={selectedProvider} onChange={(event) => setSelectedProvider(event.target.value)}><option value="">Pilih {type === "bank" ? "bank" : "e-wallet"}</option>{availableProviders.map((provider) => <option key={provider} value={provider}>{provider}</option>)}</select></Field><Button className="w-full" onClick={addProvider} disabled={!selectedProvider}>Tambahkan</Button></Card>}
+    {type === "cash" ? <Card className="border border-line/70 p-4"><p className="font-semibold text-navy">Catat lewat Catat Cepat</p><p className="mt-1 text-xs leading-5 text-muted">Untuk menambah atau mengurangi saldo tunai, pilih Tunai pada Catat Cepat.</p><Link href="/catat" className="mt-3 inline-flex text-xs font-semibold text-teal">Buka Catat Cepat →</Link></Card> : <Card className="space-y-3 border border-line/70"><div><h2 className="font-semibold text-navy">Tambah {type === "bank" ? "bank" : "e-wallet"}</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih dari daftar resmi. Rekening baru langsung tersedia di Catat Cepat.</p></div><Field label={type === "bank" ? "Pilih bank" : "Pilih e-wallet"}><select className={inputClass} value={selectedProvider} onChange={(event) => setSelectedProvider(event.target.value)}><option value="">Pilih {type === "bank" ? "bank" : "e-wallet"}</option>{availableProviders.map((provider) => <option key={provider} value={provider}>{provider}</option>)}</select></Field><Field label="Saldo awal (opsional)"><input className={inputClass} inputMode="numeric" placeholder="Rp 0" value={initialBalance ? formatRp(initialBalance) : ""} onChange={(event) => setInitialBalance(parseAmount(event.target.value))} /></Field><Button className="w-full" onClick={addProvider} disabled={!selectedProvider}>Tambahkan</Button></Card>}
   </div>;
 }
 

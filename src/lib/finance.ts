@@ -1,5 +1,5 @@
-import { addMonths, monthKey, todayISO, uid, nowISO } from "./ids";
-import type { AppState, Transaction } from "./types";
+import { addDays, addMonths, addYears, monthKey, todayISO, uid, nowISO } from "./ids";
+import type { AppState, RecurringFrequency, Transaction } from "./types";
 
 export function accountBalance(state: AppState, accountId: string) {
   return state.transactions.reduce((sum, tx) => {
@@ -90,6 +90,13 @@ export function topCategory(state: AppState, month = monthKey()) {
   return best;
 }
 
+function nextRecurringDate(dateISO: string, freq: RecurringFrequency = "monthly") {
+  if (freq === "daily") return addDays(dateISO, 1);
+  if (freq === "weekly") return addDays(dateISO, 7);
+  if (freq === "yearly") return addYears(dateISO, 1);
+  return addMonths(dateISO, 1);
+}
+
 export function applyRecurring(state: AppState): AppState {
   const today = todayISO();
   const next: AppState = {
@@ -101,7 +108,7 @@ export function applyRecurring(state: AppState): AppState {
   for (const rec of next.recurring) {
     if (!rec.active) continue;
     let guard = 0;
-    while (rec.nextDate <= today && guard < 24) {
+    while (rec.nextDate <= today && guard < 60) {
       next.transactions.unshift({
         id: uid(),
         type: rec.type,
@@ -113,7 +120,7 @@ export function applyRecurring(state: AppState): AppState {
         recurringId: rec.id,
         createdAt: nowISO(),
       });
-      rec.nextDate = addMonths(rec.nextDate, 1);
+      rec.nextDate = nextRecurringDate(rec.nextDate, rec.frequency ?? "monthly");
       guard += 1;
     }
   }

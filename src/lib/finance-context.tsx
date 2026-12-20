@@ -2,6 +2,7 @@
 
 import { bootstrapAction, logoutAction } from "@/actions/auth";
 import { addTransactionAction, deleteTransactionAction } from "@/actions/kas";
+import { clearClientSessionToken } from "@/components/session-bridge";
 import { nowISO, todayISO, uid } from "@/lib/ids";
 import type { ActionResult, AppState, PublicUser } from "@/lib/types";
 import { createRealtimeClient } from "@neon/realtime/client";
@@ -106,6 +107,24 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       setUser(res.user ?? null);
       setError(null);
       setLoading(false);
+
+      try {
+        const today = todayISO();
+        if (
+          typeof Notification !== "undefined" &&
+          Notification.permission === "granted" &&
+          localStorage.getItem("kas_daily_reminder") === "1" &&
+          localStorage.getItem("kas_reminder_last_date") !== today &&
+          !res.state.transactions.some((tx) => tx.date === today)
+        ) {
+          localStorage.setItem("kas_reminder_last_date", today);
+          new Notification("Kas Harian", {
+            body: "Belum ada catatan hari ini. Yuk catat pengeluaranmu!",
+          });
+        }
+      } catch {
+        // Ignore notification errors on unsupported platforms
+      }
     }
     void init();
     return () => {
@@ -266,6 +285,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    clearClientSessionToken();
     await logoutAction();
     router.replace("/masuk");
   }, [router]);

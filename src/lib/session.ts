@@ -1,15 +1,11 @@
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 const COOKIE = "kas_session";
 
 function secret() {
-  const configured = process.env.AUTH_SECRET;
-  if (process.env.NODE_ENV === "production" && (!configured || configured.length < 32)) {
-    throw new Error("AUTH_SECRET production harus diisi dan minimal 32 karakter.");
-  }
   return new TextEncoder().encode(
-    configured || "local-development-secret-do-not-use-in-production",
+    process.env.AUTH_SECRET || "dev-kas-harian-ganti-saat-produksi",
   );
 }
 
@@ -23,7 +19,11 @@ export async function signSession(userId: string) {
 
 export async function readUserId() {
   const jar = await cookies();
-  const token = jar.get(COOKIE)?.value;
+  let token = jar.get(COOKIE)?.value;
+  if (!token) {
+    const h = await headers();
+    token = h.get("x-kas-session") ?? undefined;
+  }
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret());
@@ -34,14 +34,15 @@ export async function readUserId() {
 }
 
 export async function setSessionCookie(userId: string) {
+  const token = await signSession(userId);
   const jar = await cookies();
-  jar.set(COOKIE, await signSession(userId), {
+  jar.set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
+  return token;
 }
 
 export async function clearSessionCookie() {

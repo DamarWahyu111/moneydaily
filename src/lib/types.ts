@@ -2,6 +2,7 @@ export type TxType = "in" | "out" | "transfer-in" | "transfer-out";
 export type AccountType = "cash" | "bank" | "ewallet";
 export type CategoryKind = "in" | "out";
 export type DebtKind = "receivable" | "payable";
+export type RecurringFrequency = "daily" | "weekly" | "monthly" | "yearly";
 
 export type Account = {
   id: string;
@@ -71,6 +72,7 @@ export type Recurring = {
   categoryId: string;
   note: string;
   nextDate: string;
+  frequency?: RecurringFrequency;
   active: boolean;
 };
 
@@ -105,5 +107,5 @@ export type StoredUser = {
 };
 
 export type ActionResult<T = AppState> =
-  | { ok: true; state: T; user?: PublicUser }
+  | { ok: true; state: T; user?: PublicUser; token?: string }
   | { ok: false; error: string };
