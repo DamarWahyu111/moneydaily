@@ -3,16 +3,20 @@
 import {
   changePasswordAction,
   confirmEmailVerificationAction,
+  deleteAccountAction,
   requestEmailVerificationAction,
   updateProfileAction,
 } from "@/actions/auth";
 import { PasswordInput } from "@/components/password-input";
+import { clearClientSessionToken } from "@/components/session-bridge";
 import { Button, Card, Field, inputClass, ScreenTitle } from "@/components/ui";
 import { useFinance } from "@/lib/finance-context";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function AkunPage() {
   const { user, apply } = useFinance();
+  const router = useRouter();
   const [name, setName] = useState(user?.name ?? "");
   const [profileMsg, setProfileMsg] = useState("");
   const [verifyCode, setVerifyCode] = useState("");
@@ -22,6 +26,9 @@ export default function AkunPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pwMsg, setPwMsg] = useState("");
   const [pwErr, setPwErr] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteErr, setDeleteErr] = useState("");
+  const [showDelete, setShowDelete] = useState(false);
   const [reminderOn, setReminderOn] = useState(() => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("kas_daily_reminder") === "1";
@@ -232,6 +239,65 @@ export default function AkunPage() {
             </Button>
           ) : null}
         </div>
+      </Card>
+
+      <Card className="space-y-3 border border-expense/25">
+        <div>
+          <p className="font-medium text-expense">Hapus akun</p>
+          <p className="text-xs text-muted">
+            Semua data rekening, transaksi, dan anggaran akan dihapus permanen.
+          </p>
+        </div>
+        {!showDelete ? (
+          <Button
+            variant="danger"
+            className="w-full"
+            onClick={() => setShowDelete(true)}
+          >
+            Hapus akun saya
+          </Button>
+        ) : (
+          <div className="space-y-3">
+            {deleteErr ? <p className="text-xs text-expense">{deleteErr}</p> : null}
+            <Field label="Konfirmasi kata sandi">
+              <PasswordInput
+                value={deletePassword}
+                onChange={setDeletePassword}
+                autoComplete="current-password"
+                placeholder="Masukkan kata sandi kamu"
+              />
+            </Field>
+            <div className="flex gap-2">
+              <Button
+                variant="soft"
+                className="flex-1"
+                onClick={() => {
+                  setShowDelete(false);
+                  setDeletePassword("");
+                  setDeleteErr("");
+                }}
+              >
+                Batal
+              </Button>
+              <Button
+                variant="danger"
+                className="flex-1"
+                onClick={async () => {
+                  setDeleteErr("");
+                  const res = await deleteAccountAction(deletePassword);
+                  if (!res.ok) {
+                    setDeleteErr(res.error);
+                    return;
+                  }
+                  clearClientSessionToken();
+                  router.replace("/masuk");
+                }}
+              >
+                Ya, hapus permanen
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
     </div>
   );

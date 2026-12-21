@@ -10,6 +10,7 @@ import {
 } from "@/lib/session";
 import {
   consumeAuthCode,
+  deleteUserById,
   findUserByEmail,
   findUserById,
   insertUser,
@@ -320,4 +321,20 @@ export async function confirmEmailVerificationAction(
     state: user.state,
     user: publicUser(user.id, user.email, user.name, true, user.avatarData),
   };
+}
+
+export async function deleteAccountAction(
+  password: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  if (!password) {
+    return { ok: false, error: "Masukkan kata sandi untuk konfirmasi." };
+  }
+  const valid = await verifyPassword(password, user.passwordHash);
+  if (!valid) {
+    return { ok: false, error: "Kata sandi salah." };
+  }
+  await deleteUserById(user.id, user.email);
+  await clearSessionCookie();
+  return { ok: true };
 }

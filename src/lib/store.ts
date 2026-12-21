@@ -469,3 +469,21 @@ export async function updateUserAvatar(id: string, avatarData: string) {
   user.avatarData = avatarData;
   await writeFileDb(db);
 }
+
+export async function deleteUserById(id: string, email?: string) {
+  const sql = await neonSql();
+  if (sql) {
+    await sql`DELETE FROM kas_users WHERE id = ${id}`;
+    if (email) {
+      await sql`DELETE FROM kas_auth_codes WHERE email = ${email.trim().toLowerCase()}`;
+    }
+    return;
+  }
+  const db = await readFileDb();
+  db.users = db.users.filter((u) => u.id !== id);
+  if (email) {
+    const key = email.trim().toLowerCase();
+    db.authCodes = (db.authCodes ?? []).filter((c) => c.email !== key);
+  }
+  await writeFileDb(db);
+}
