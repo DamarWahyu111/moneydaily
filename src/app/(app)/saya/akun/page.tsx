@@ -11,6 +11,10 @@ import { PasswordInput } from "@/components/password-input";
 import { clearClientSessionToken } from "@/components/session-bridge";
 import { Button, Card, Field, inputClass, ScreenTitle } from "@/components/ui";
 import { useFinance } from "@/lib/finance-context";
+import {
+  ensureNotificationServiceWorker,
+  showAppNotification,
+} from "@/lib/notifications";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -56,17 +60,23 @@ export default function AkunPage() {
     }
     localStorage.setItem("kas_daily_reminder", "1");
     setReminderOn(true);
+    await ensureNotificationServiceWorker();
     setNotifStatus("Pengingat harian aktif.");
   }
 
-  function sendTestNotification() {
+  async function sendTestNotification() {
+    setNotifStatus("");
     if (typeof Notification === "undefined" || Notification.permission !== "granted") {
       setNotifStatus("Aktifkan pengingat dulu agar bisa tes notifikasi.");
       return;
     }
-    new Notification("Kas Harian", {
-      body: "Pengingat aktif! Jangan lupa catat pengeluaran hari ini.",
-    });
+    const res = await showAppNotification(
+      "Kas Harian",
+      "Pengingat aktif! Jangan lupa catat pengeluaran hari ini.",
+    );
+    setNotifStatus(
+      res.ok ? "Notifikasi tes dikirim. Cek panel notifikasi HP/browser." : res.error,
+    );
   }
 
   return (

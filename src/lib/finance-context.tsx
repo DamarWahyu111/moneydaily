@@ -4,6 +4,7 @@ import { bootstrapAction, logoutAction } from "@/actions/auth";
 import { addTransactionAction, deleteTransactionAction } from "@/actions/kas";
 import { clearClientSessionToken } from "@/components/session-bridge";
 import { nowISO, todayISO, uid } from "@/lib/ids";
+import { showAppNotification } from "@/lib/notifications";
 import type { ActionResult, AppState, PublicUser } from "@/lib/types";
 import { createRealtimeClient } from "@neon/realtime/client";
 import { useRouter } from "next/navigation";
@@ -118,9 +119,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           !res.state.transactions.some((tx) => tx.date === today)
         ) {
           localStorage.setItem("kas_reminder_last_date", today);
-          new Notification("Kas Harian", {
-            body: "Belum ada catatan hari ini. Yuk catat pengeluaranmu!",
-          });
+          void showAppNotification(
+            "Kas Harian",
+            "Belum ada catatan hari ini. Yuk catat pengeluaranmu!",
+          );
         }
       } catch {
         // Ignore notification errors on unsupported platforms
