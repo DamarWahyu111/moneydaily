@@ -4,16 +4,31 @@ import { deleteDebtAction, payDebtAction, upsertDebtAction } from "@/actions/kas
 import { Button, Card, Field, inputClass, Money, Progress, ScreenTitle } from "@/components/ui";
 import { useFinance } from "@/lib/finance-context";
 import { formatRp, parseAmount } from "@/lib/money";
-import type { DebtKind } from "@/lib/types";
+import type { Debt, DebtKind } from "@/lib/types";
 import { useState } from "react";
 
 export default function HutangPage() {
   const { state, apply } = useFinance();
   const s = state!;
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<DebtKind>("payable");
   const [total, setTotal] = useState(0);
   const [pay, setPay] = useState<Record<string, number>>({});
+
+  function startEdit(d: Debt) {
+    setEditingId(d.id);
+    setName(d.name);
+    setKind(d.kind);
+    setTotal(d.total);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setName("");
+    setKind("payable");
+    setTotal(0);
+  }
 
   return (
     <div>
@@ -36,12 +51,20 @@ export default function HutangPage() {
                       : "Uang yang kamu pinjamkan"}
                   </p>
                 </div>
-                <button
-                  className="text-xs text-expense"
-                  onClick={async () => apply(await deleteDebtAction(d.id))}
-                >
-                  Hapus
-                </button>
+                <div className="space-x-3 text-xs">
+                  <button
+                    className="text-teal"
+                    onClick={() => startEdit(d)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    className="text-expense"
+                    onClick={async () => apply(await deleteDebtAction(d.id))}
+                  >
+                    Hapus
+                  </button>
+                </div>
               </div>
               <p className="mt-2 text-sm">
                 <Money value={d.paid} size="sm" /> /{" "}
@@ -80,6 +103,20 @@ export default function HutangPage() {
         })}
       </div>
       <Card className="mt-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="font-medium">
+            {editingId ? "Edit hutang / piutang" : "Tambah baru"}
+          </p>
+          {editingId ? (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="text-xs text-muted"
+            >
+              Batal
+            </button>
+          ) : null}
+        </div>
         <Field label="Nama orang">
           <input
             className={inputClass}
@@ -108,13 +145,21 @@ export default function HutangPage() {
         <Button
           className="w-full"
           onClick={async () => {
-            if (apply(await upsertDebtAction({ name, kind, total }))) {
-              setName("");
-              setTotal(0);
+            if (
+              apply(
+                await upsertDebtAction({
+                  id: editingId ?? undefined,
+                  name,
+                  kind,
+                  total,
+                }),
+              )
+            ) {
+              cancelEdit();
             }
           }}
         >
-          Tambah
+          {editingId ? "Simpan perubahan" : "Tambah"}
         </Button>
       </Card>
     </div>

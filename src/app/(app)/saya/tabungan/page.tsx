@@ -8,6 +8,7 @@ import {
 import { Button, Card, Field, inputClass, Money, Progress, ScreenTitle } from "@/components/ui";
 import { useFinance } from "@/lib/finance-context";
 import { formatRp, parseAmount } from "@/lib/money";
+import type { Goal } from "@/lib/types";
 import { useState } from "react";
 
 function estimateEta(remaining: number, monthlyPace: number) {
@@ -26,10 +27,23 @@ function estimateEta(remaining: number, monthlyPace: number) {
 export default function TabunganPage() {
   const { state, apply } = useFinance();
   const s = state!;
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [target, setTarget] = useState(0);
   const [add, setAdd] = useState<Record<string, number>>({});
   const [pace, setPace] = useState<Record<string, number>>({});
+
+  function startEdit(g: Goal) {
+    setEditingId(g.id);
+    setName(g.name);
+    setTarget(g.target);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setName("");
+    setTarget(0);
+  }
 
   return (
     <div>
@@ -43,12 +57,20 @@ export default function TabunganPage() {
             <Card key={g.id}>
               <div className="flex justify-between">
                 <p className="font-medium">{g.name}</p>
-                <button
-                  className="text-xs text-expense"
-                  onClick={async () => apply(await deleteGoalAction(g.id))}
-                >
-                  Hapus
-                </button>
+                <div className="space-x-3 text-xs">
+                  <button
+                    className="text-teal"
+                    onClick={() => startEdit(g)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    className="text-expense"
+                    onClick={async () => apply(await deleteGoalAction(g.id))}
+                  >
+                    Hapus
+                  </button>
+                </div>
               </div>
               <p className="mt-1 text-sm text-muted">
                 <Money value={g.saved} size="sm" /> dari{" "}
@@ -106,6 +128,20 @@ export default function TabunganPage() {
         })}
       </div>
       <Card className="mt-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="font-medium">
+            {editingId ? "Edit target tabungan" : "Buat target baru"}
+          </p>
+          {editingId ? (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="text-xs text-muted"
+            >
+              Batal
+            </button>
+          ) : null}
+        </div>
         <Field label="Nama target">
           <input
             className={inputClass}
@@ -125,13 +161,20 @@ export default function TabunganPage() {
         <Button
           className="w-full"
           onClick={async () => {
-            if (apply(await upsertGoalAction({ name, target }))) {
-              setName("");
-              setTarget(0);
+            if (
+              apply(
+                await upsertGoalAction({
+                  id: editingId ?? undefined,
+                  name,
+                  target,
+                }),
+              )
+            ) {
+              cancelEdit();
             }
           }}
         >
-          Buat target
+          {editingId ? "Simpan perubahan" : "Buat target"}
         </Button>
       </Card>
     </div>

@@ -1,12 +1,25 @@
 "use client";
 
 import { BottomNav } from "@/components/bottom-nav";
+import { PinLockGate } from "@/components/pin-lock-gate";
 import { useFinance } from "@/lib/finance-context";
+import { isAppUnlocked } from "@/lib/pin-lock";
 import { useRef, useState } from "react";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { loading, error, state, undoInfo, pendingCount, undoLast, dismissUndo, refresh } =
-    useFinance();
+  const {
+    loading,
+    error,
+    state,
+    user,
+    undoInfo,
+    pendingCount,
+    undoLast,
+    dismissUndo,
+    refresh,
+    logout,
+  } = useFinance();
+  const [unlockedTick, setUnlockedTick] = useState(0);
   const [pull, setPull] = useState(0);
   const [refreshState, setRefreshState] = useState<"idle" | "loading" | "done">("idle");
   const touchStart = useRef<number | null>(null);
@@ -45,6 +58,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-dvh items-center justify-center">
         <p className="text-sm text-muted">Menyiapkan kas harian…</p>
       </div>
+    );
+  }
+
+  void unlockedTick;
+  if (user?.id && !isAppUnlocked(user.id)) {
+    return (
+      <PinLockGate
+        userId={user.id}
+        userName={user.name}
+        onUnlock={() => setUnlockedTick((t) => t + 1)}
+        onLogout={logout}
+      />
     );
   }
 
