@@ -5,6 +5,7 @@ import { addTransactionAction, deleteTransactionAction } from "@/actions/kas";
 import { clearClientSessionToken } from "@/components/session-bridge";
 import { nowISO, todayISO, uid } from "@/lib/ids";
 import { showAppNotification } from "@/lib/notifications";
+import { lockAppNow } from "@/lib/pin-lock";
 import type { ActionResult, AppState, PublicUser } from "@/lib/types";
 import { createRealtimeClient } from "@neon/realtime/client";
 import { useRouter } from "next/navigation";
@@ -287,10 +288,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    if (user?.id) lockAppNow(user.id);
     clearClientSessionToken();
     await logoutAction();
     router.replace("/masuk");
-  }, [router]);
+  }, [router, user]);
 
   const value = useMemo(
     () => ({

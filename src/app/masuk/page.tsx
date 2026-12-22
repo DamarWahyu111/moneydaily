@@ -4,6 +4,7 @@ import { loginAction } from "@/actions/auth";
 import { PasswordInput } from "@/components/password-input";
 import { saveClientSessionToken } from "@/components/session-bridge";
 import { Button, Card, Field, inputClass } from "@/components/ui";
+import { lockAllApps } from "@/lib/pin-lock";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -32,6 +33,8 @@ export default function MasukPage() {
       setError(res.error);
       return;
     }
+    // A password login must not inherit an unlock left by a prior app visit.
+    lockAllApps();
     saveClientSessionToken(res.token);
     router.replace("/beranda");
   }

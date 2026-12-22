@@ -18,7 +18,6 @@ import {
 import {
   hasAppPin,
   isValidPin,
-  lockAppNow,
   removeAppPin,
   setAppPin,
   verifyAppPin,
@@ -49,6 +48,7 @@ export default function AkunPage() {
   const [pinEnabled, setPinEnabled] = useState(() =>
     user?.id ? hasAppPin(user.id) : false,
   );
+  const [pinAction, setPinAction] = useState<"none" | "change" | "disable">("none");
   const [pinInput, setPinInput] = useState("");
   const [pinOld, setPinOld] = useState("");
   const [pinMsg, setPinMsg] = useState("");
@@ -286,48 +286,16 @@ export default function AkunPage() {
         {pinMsg ? <p className="text-xs text-income">{pinMsg}</p> : null}
         {pinEnabled ? (
           <>
-            <Field label="PIN saat ini">
-              <input
-                className={inputClass}
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="Masukkan PIN lama"
-                value={pinOld}
-                onChange={(e) => setPinOld(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              />
-            </Field>
-            <Field label="PIN baru (opsional jika mau ganti)">
-              <input
-                className={inputClass}
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="4–6 digit angka"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              />
-            </Field>
             <div className="flex gap-2">
               <Button
                 variant="soft"
                 className="flex-1"
-                onClick={async () => {
-                  if (!user?.id) return;
+                onClick={() => {
                   setPinErr("");
                   setPinMsg("");
-                  if (!(await verifyAppPin(user.id, pinOld))) {
-                    setPinErr("PIN saat ini salah.");
-                    return;
-                  }
-                  if (!isValidPin(pinInput)) {
-                    setPinErr("PIN baru harus 4–6 digit angka.");
-                    return;
-                  }
-                  await setAppPin(user.id, pinInput);
                   setPinOld("");
                   setPinInput("");
-                  setPinMsg("PIN diperbarui.");
+                  setPinAction("change");
                 }}
               >
                 Ganti PIN
@@ -335,35 +303,79 @@ export default function AkunPage() {
               <Button
                 variant="soft"
                 className="flex-1 text-expense"
-                onClick={async () => {
-                  if (!user?.id) return;
+                onClick={() => {
                   setPinErr("");
                   setPinMsg("");
-                  if (!(await verifyAppPin(user.id, pinOld))) {
-                    setPinErr("Masukkan PIN saat ini untuk mematikan.");
-                    return;
-                  }
-                  removeAppPin(user.id);
-                  setPinEnabled(false);
                   setPinOld("");
                   setPinInput("");
-                  setPinMsg("Kunci PIN dimatikan.");
+                  setPinAction("disable");
                 }}
               >
                 Matikan
               </Button>
             </div>
-            <Button
-              variant="soft"
-              className="w-full"
-              onClick={() => {
-                if (!user?.id) return;
-                lockAppNow(user.id);
-                window.location.reload();
-              }}
-            >
-              Kunci sekarang
-            </Button>
+            {pinAction !== "none" ? (
+              <div className="space-y-3 rounded-xl bg-cream-2/70 p-3">
+                <Field label="PIN saat ini">
+                  <input
+                    className={inputClass}
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="Masukkan PIN lama"
+                    value={pinOld}
+                    onChange={(e) => setPinOld(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  />
+                </Field>
+                {pinAction === "change" ? (
+                  <Field label="PIN baru">
+                    <input
+                      className={inputClass}
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="4–6 digit angka"
+                      value={pinInput}
+                      onChange={(e) => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    />
+                  </Field>
+                ) : (
+                  <p className="text-xs text-muted">Masukkan PIN saat ini untuk mematikan kunci aplikasi.</p>
+                )}
+                <div className="flex gap-2">
+                  <Button variant="soft" className="flex-1" onClick={() => {
+                    setPinAction("none");
+                    setPinOld("");
+                    setPinInput("");
+                    setPinErr("");
+                  }}>Batal</Button>
+                  <Button className="flex-1" variant={pinAction === "disable" ? "danger" : "primary"} onClick={async () => {
+                    if (!user?.id) return;
+                    setPinErr("");
+                    setPinMsg("");
+                    if (!(await verifyAppPin(user.id, pinOld))) {
+                      setPinErr("PIN saat ini salah.");
+                      return;
+                    }
+                    if (pinAction === "change") {
+                      if (!isValidPin(pinInput)) {
+                        setPinErr("PIN baru harus 4–6 digit angka.");
+                        return;
+                      }
+                      await setAppPin(user.id, pinInput);
+                      setPinMsg("PIN diperbarui.");
+                    } else {
+                      removeAppPin(user.id);
+                      setPinEnabled(false);
+                      setPinMsg("Kunci PIN dimatikan.");
+                    }
+                    setPinAction("none");
+                    setPinOld("");
+                    setPinInput("");
+                  }}>{pinAction === "change" ? "Simpan PIN" : "Matikan PIN"}</Button>
+                </div>
+              </div>
+            ) : null}
           </>
         ) : (
           <div className="flex gap-2">
@@ -388,7 +400,7 @@ export default function AkunPage() {
                 await setAppPin(user.id, pinInput);
                 setPinEnabled(true);
                 setPinInput("");
-                setPinMsg("Kunci PIN aktif.");
+                setPinMsg("Kunci PIN aktif. PIN akan diminta saat aplikasi dibuka lagi.");
               }}
             >
               Pasang

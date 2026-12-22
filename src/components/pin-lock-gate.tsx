@@ -18,6 +18,7 @@ export function PinLockGate({
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,6 +37,51 @@ export function PinLockGate({
     }
     markAppUnlocked(userId);
     onUnlock();
+  }
+
+  if (recoveryOpen) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-cream px-5">
+        <div className="w-full max-w-[380px] space-y-5">
+          <button
+            type="button"
+            onClick={() => setRecoveryOpen(false)}
+            className="text-sm font-medium text-teal"
+          >
+            ← Kembali ke PIN
+          </button>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-teal">Keamanan akun</p>
+            <h1 className="mt-1 text-xl font-semibold text-navy">Lupa PIN?</h1>
+            <p className="mt-1 text-sm text-muted">
+              Pilih metode pemulihan. Setelah identitas terverifikasi, kamu dapat membuat PIN baru.
+            </p>
+          </div>
+          <Card className="space-y-3 p-5">
+            <RecoveryOption
+              title="Kode ke email"
+              description="Kirim kode OTP ke email akun yang sudah terverifikasi."
+              icon="✉"
+            />
+            <RecoveryOption
+              title="Kode SMS"
+              description="Kirim kode OTP ke nomor HP yang sudah terverifikasi."
+              icon="▣"
+            />
+            <p className="rounded-xl bg-cream-2 px-3 py-2.5 text-xs leading-5 text-muted">
+              Segera hadir. OTP email dan SMS belum diaktifkan karena layanan pengirim kode belum dikonfigurasi.
+            </p>
+          </Card>
+          <button
+            type="button"
+            onClick={() => void onLogout()}
+            className="block w-full text-center text-xs text-muted underline"
+          >
+            Keluar dari akun ini
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -104,12 +150,38 @@ export function PinLockGate({
 
         <button
           type="button"
-          onClick={() => void onLogout()}
+          onClick={() => setRecoveryOpen(true)}
           className="block w-full text-center text-xs text-muted underline"
         >
-          Lupa PIN? Keluar &amp; masuk ulang
+          Lupa PIN?
         </button>
       </div>
     </div>
+  );
+}
+
+function RecoveryOption({
+  title,
+  description,
+  icon,
+}: {
+  title: string;
+  description: string;
+  icon: string;
+}) {
+  return (
+    <button
+      type="button"
+      disabled
+      aria-label={`${title} — segera hadir`}
+      className="flex w-full items-center gap-3 rounded-xl border border-line bg-white px-3 py-3 text-left opacity-70"
+    >
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-cream-2 text-lg text-brown" aria-hidden>{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium text-navy">{title}</span>
+        <span className="mt-0.5 block text-xs leading-4 text-muted">{description}</span>
+      </span>
+      <span className="rounded-full bg-cream-2 px-2 py-1 text-[10px] font-medium text-muted">Segera hadir</span>
+    </button>
   );
 }

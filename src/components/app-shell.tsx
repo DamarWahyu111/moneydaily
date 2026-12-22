@@ -3,8 +3,8 @@
 import { BottomNav } from "@/components/bottom-nav";
 import { PinLockGate } from "@/components/pin-lock-gate";
 import { useFinance } from "@/lib/finance-context";
-import { isAppUnlocked } from "@/lib/pin-lock";
-import { useRef, useState } from "react";
+import { isAppUnlocked, lockAppNow } from "@/lib/pin-lock";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const {
@@ -20,10 +20,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     logout,
   } = useFinance();
   const [unlockedTick, setUnlockedTick] = useState(0);
+  const pinReady = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const [pull, setPull] = useState(0);
   const [refreshState, setRefreshState] = useState<"idle" | "loading" | "done">("idle");
   const touchStart = useRef<number | null>(null);
   const threshold = 72;
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const lockOnExit = () => lockAppNow(user.id);
+    // sessionStorage survives a browser refresh. Clear only the temporary
+    // unlock marker whenever this document is left, so a reload asks again.
+    window.addEventListener("pagehide", lockOnExit);
+    window.addEventListener("beforeunload", lockOnExit);
+    return () => {
+      window.removeEventListener("pagehide", lockOnExit);
+      window.removeEventListener("beforeunload", lockOnExit);
+    };
+  }, [user?.id]);
 
   function onTouchStart(event: React.TouchEvent) {
     if (window.scrollY <= 0 && refreshState === "idle") {
@@ -53,7 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }
 
-  if (loading || !state) {
+  if (loading || !state || !pinReady) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
         <p className="text-sm text-muted">Menyiapkan kas harian…</p>

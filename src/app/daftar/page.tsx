@@ -90,6 +90,9 @@ export default function DaftarPage() {
         <p className="text-sm text-muted">
           Daftar dengan akun Gmail untuk menyimpan data keuanganmu secara aman.
         </p>
+        <p className="mt-2 rounded-xl bg-cream-2 px-3 py-2 text-xs leading-5 text-muted">
+          Pendaftaran dan masuk memakai nomor HP akan tersedia setelah verifikasi SMS diaktifkan.
+        </p>
 
         <form onSubmit={onSubmit} className="mt-5 space-y-4">
           {error ? (

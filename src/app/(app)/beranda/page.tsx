@@ -3,6 +3,7 @@
 import { Card, Money } from "@/components/ui";
 import { AccountLogo } from "@/components/account-logo";
 import { OnboardingAndReminder } from "@/components/onboarding-reminder";
+import { NotificationBell } from "@/components/notification-bell";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import {
   accountBalance,
@@ -83,13 +84,16 @@ export default function BerandaPage() {
             Halo, {user?.name.split(" ")[0] ?? "Teman"}
           </h1>
         </div>
-        <Link
-          href="/saya"
-          className="rounded-full shadow-card"
-          aria-label="Profil"
-        >
-          <ProfileAvatar name={user?.name} avatarData={user?.avatarData} size="sm" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <NotificationBell />
+          <Link
+            href="/saya"
+            className="rounded-full shadow-card"
+            aria-label="Profil"
+          >
+            <ProfileAvatar name={user?.name} avatarData={user?.avatarData} size="sm" />
+          </Link>
+        </div>
       </header>
 
       <Card className="bg-navy p-5 text-white">

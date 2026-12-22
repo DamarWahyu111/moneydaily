@@ -55,6 +55,24 @@ export function lockAppNow(userId: string) {
   } catch {}
 }
 
+/**
+ * A successful password login starts a fresh app session. Never carry an
+ * earlier PIN unlock into that new session (for example after sign-out).
+ */
+export function lockAllApps() {
+  if (typeof window === "undefined") return;
+  try {
+    const keys = Array.from({ length: sessionStorage.length }, (_, index) =>
+      sessionStorage.key(index),
+    );
+    keys.forEach((key) => {
+      if (key?.startsWith("kas_pin_unlocked_")) sessionStorage.removeItem(key);
+    });
+  } catch {
+    // The app will still require a PIN when session storage is unavailable.
+  }
+}
+
 export async function setAppPin(userId: string, pin: string) {
   const hash = await hashPin(userId, pin);
   localStorage.setItem(pinHashKey(userId), hash);
