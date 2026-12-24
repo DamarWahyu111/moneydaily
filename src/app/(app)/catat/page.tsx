@@ -30,12 +30,14 @@ export default function CatatPage() {
         </button>
       </div>
       <TxForm type={tab} />
-      <Link
-        href="/catat/scan"
-        className="mt-6 flex h-12 items-center justify-center rounded-full border border-line text-sm font-medium text-navy"
-      >
-        Punya struk? Foto di sini
-      </Link>
+      {tab === "out" ? (
+        <Link
+          href="/catat/scan"
+          className="mt-6 flex h-12 items-center justify-center rounded-full border border-line text-sm font-medium text-navy"
+        >
+          Punya struk? Foto di sini
+        </Link>
+      ) : null}
     </div>
   );
 }

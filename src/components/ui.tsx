@@ -27,7 +27,7 @@ export function Money({
     muted: "text-muted",
   };
   return (
-    <span className={`font-semibold tabular-nums ${sizes[size]} ${tones[tone]}`}>
+    <span className={`shrink-0 whitespace-nowrap font-semibold tabular-nums ${sizes[size]} ${tones[tone]}`}>
       {formatRp(value)}
     </span>
   );

@@ -88,7 +88,7 @@ export default function BerandaPage() {
           <NotificationBell />
           <Link
             href="/saya"
-            className="rounded-full shadow-card"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-card"
             aria-label="Profil"
           >
             <ProfileAvatar name={user?.name} avatarData={user?.avatarData} size="sm" />
@@ -140,7 +140,10 @@ export default function BerandaPage() {
       <OnboardingAndReminder state={s} todayIncome={today.income} todayExpense={today.expense} todayDate={todayDate} />
       <section>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-medium text-muted">Rekening</h2>
+          <div>
+            <h2 className="text-sm font-medium text-muted">Rekening</h2>
+            <p className="mt-0.5 text-[11px] text-muted">Ketuk kartu untuk melihat rinciannya</p>
+          </div>
           <Link href="/saya/rekening" className="text-xs font-medium text-teal">
             Kelola
           </Link>
@@ -157,10 +160,19 @@ export default function BerandaPage() {
                 className="text-left"
               >
                 <Card className={`h-full px-3 py-3 transition-colors ${active ? "ring-1 ring-teal" : ""}`}>
-                  <p className="truncate text-xs text-muted">{group.label}</p>
-                  <p className="mt-1 text-sm font-semibold tabular-nums text-navy">
-                    {formatRp(group.balance)}
+                  <p className="flex items-center justify-between gap-1 truncate text-xs text-muted">
+                    <span className="truncate">{group.label}</span>
+                    <span className={`shrink-0 text-[11px] transition-transform ${active ? "rotate-180" : ""}`} aria-hidden>⌄</span>
                   </p>
+                  <div
+                    className="mt-1 w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    style={{ touchAction: "pan-x" }}
+                    title={formatRp(group.balance)}
+                  >
+                    <p className="w-max whitespace-nowrap text-[13px] font-semibold tabular-nums text-navy">
+                      {formatRp(group.balance)}
+                    </p>
+                  </div>
                 </Card>
               </button>
             );
@@ -289,7 +301,7 @@ export default function BerandaPage() {
               const out = tx.type === "out" || tx.type === "transfer-out";
               return (
                 <Card key={tx.id} className="flex items-center justify-between">
-                  <div className="min-w-0 pr-3">
+                  <div className="min-w-0 flex-1 pr-3">
                     <p className="truncate font-medium text-navy">
                       {tx.note || cat}
                     </p>

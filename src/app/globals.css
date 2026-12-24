@@ -141,6 +141,11 @@ body {
 .avatar-crop-frame { position: relative; width: min(256px, 76vw); aspect-ratio: 1; overflow: hidden; border: 4px solid var(--cream-2); border-radius: 999px; background: var(--cream-2); cursor: grab; touch-action: none; }
 .avatar-crop-frame:active { cursor: grabbing; }
 .avatar-crop-frame img { position: absolute; top: 50%; left: 50%; max-width: none; user-select: none; }
+.date-control::-webkit-calendar-picker-indicator { margin: 0; opacity: .72; }
+.guide-icon { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: #e4f3f0; color: var(--teal); font-size: .9rem; font-weight: 700; }
+.guide-steps { display: grid; gap: .65rem; padding-left: 1.2rem; color: var(--muted); font-size: .875rem; line-height: 1.55; list-style: decimal; }
+.guide-steps li::marker { color: var(--teal); font-weight: 700; }
+.guide-steps strong, .guide-steps b, .guide-steps li b { color: var(--navy); font-weight: 600; }
 .login-progress { position: fixed; top: 0; right: 0; left: 0; z-index: 80; height: 3px; overflow: hidden; background: rgb(14 124 123 / .12); }
 .login-progress span { display: block; width: 42%; height: 100%; border-radius: 999px; background: var(--brown); animation: login-progress 1s ease-in-out infinite; }
 .action-feedback, .pull-feedback { position: fixed; left: 50%; z-index: 60; display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--teal); box-shadow: 0 4px 16px rgb(28 36 48 / .13); }

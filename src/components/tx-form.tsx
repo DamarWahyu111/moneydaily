@@ -106,22 +106,34 @@ export function TxForm({ type }: { type: "in" | "out" }) {
         <AccountSelect accounts={state!.accounts} value={accountId} onChange={setAccountId} className={inputClass} />
       </Field>
       <Field label="Kategori">
-        <select
-          className={inputClass}
-          value={effectiveCategoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-        >
-          {cats.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select
+            className={`${inputClass} appearance-none pr-10`}
+            value={effectiveCategoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
+          >
+            {cats.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
+          >
+            <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
       </Field>
       <Field label="Tanggal">
         <input
           type="date"
-          className={inputClass}
+          className={`${inputClass} date-control`}
           value={date}
           onChange={(e) => setDate(e.target.value)}
         />

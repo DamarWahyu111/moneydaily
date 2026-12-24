@@ -102,6 +102,12 @@ export default function SayaPage() {
           desc="Ringkasan mingguan, bulanan & grafik"
           icon={<ChartIcon />}
         />
+        <MenuLink
+          href="/saya/panduan"
+          title="Panduan Pemakaian Aplikasi"
+          desc="Mulai mencatat dan mengenal semua fitur"
+          icon={<BookIcon />}
+        />
         <button
           type="button"
           className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors active:bg-cream-2"
@@ -254,6 +260,14 @@ function DocIcon() {
         strokeLinejoin="round"
       />
       <path d="M14 3v5h5" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function BookIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v17H6.5A2.5 2.5 0 0 0 4 22V5.5ZM20 5.5A2.5 2.5 0 0 0 17.5 3H13v17h4.5A2.5 2.5 0 0 1 20 22V5.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
     </svg>
   );
 }
